@@ -1,6 +1,13 @@
 export const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 export const MOVEMENT_PATTERNS = ["squat", "hinge", "push", "pull", "lunge", "rotate", "carry", "isolation"];
 
+// Reserved, non-date key inside a log object for cycle-tracking settings —
+// every other key is a "YYYY-MM-DD" day, so log helpers that walk all keys must skip this one.
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export function isDateKey(key) {
+  return DATE_KEY_RE.test(key);
+}
+
 // Local date key (not UTC) so "today" matches the user's calendar day
 export function dateKey(d = new Date()) {
   const y = d.getFullYear();
@@ -77,6 +84,7 @@ export function estimateOneRepMax(weight, reps) {
 export function getPersonalRecords(log) {
   const bests = {};
   Object.entries(log).forEach(([date, entries]) => {
+    if (!isDateKey(date)) return;
     entries.forEach(e => {
       e.sets.forEach(s => {
         if (!s.weight) return; // bodyweight sets have no meaningful 1RM
@@ -95,6 +103,7 @@ export function getPersonalRecords(log) {
 export function getKnownExercises(log) {
   const seen = new Map();
   Object.keys(log)
+    .filter(isDateKey)
     .sort((a, b) => b.localeCompare(a))
     .forEach(date => {
       log[date].forEach(e => {
@@ -105,17 +114,171 @@ export function getKnownExercises(log) {
   return Array.from(seen.values());
 }
 
-// Flatten a log into "date: exercise sets" lines for an AI prompt
-export function formatLogForPrompt(log, dateKeys) {
+// Flatten a log into "date [phase, day N]: exercise sets" lines for an AI prompt.
+// Phase tag is only added when `cycle` has data, so the model can correlate performance with cycle phase.
+export function formatLogForPrompt(log, dateKeys, cycle) {
   return dateKeys
     .filter(key => log[key] && log[key].length > 0)
     .map(key => {
+      const phase = cycle ? getPhaseForDate(cycle, key) : null;
+      const phaseTag = phase ? ` [${phase.phase}, day ${phase.cycleDay}]` : "";
       const line = log[key]
         .map(e => `${e.exercise} ${e.sets.map(s => (s.weight ? `${s.weight}kg×${s.reps}` : `${s.reps} reps`)).join(", ")}`)
         .join("; ");
-      return `${key}: ${line}`;
+      return `${key}${phaseTag}: ${line}`;
     })
     .join("\n");
+}
+
+// --- Cycle phase tracking ---
+// Stored at log.__cycle = { periods: [{ start: "YYYY-MM-DD", end: "YYYY-MM-DD" | null }, ...], cycleLength, periodLength }.
+// Estimated from logged period dates + averages, not a medical prediction —
+// actual energy/capacity varies by person and cycle, so this is a hint, not a rule.
+
+export const DEFAULT_CYCLE_LENGTH = 28;
+export const DEFAULT_PERIOD_LENGTH = 5;
+
+export const CYCLE_PHASES = {
+  menstrual: { label: "Menstrual", note: "Energy often dips here — lighter loads or mobility work is common." },
+  follicular: { label: "Follicular", note: "Energy and strength often build here — a good window to push volume or intensity." },
+  ovulation: { label: "Ovulation", note: "Often the strongest window of the cycle — many find PRs land around here." },
+  luteal: { label: "Luteal", note: "Recovery can be slower here — moderate intensity and watch fatigue." },
+};
+
+function daysBetween(aKey, bKey) {
+  return Math.round((new Date(`${aKey}T00:00:00`) - new Date(`${bKey}T00:00:00`)) / 86_400_000);
+}
+
+// `periods` used to be a flat array of start-date strings (periodStarts) — read those
+// as open (no end logged) periods so older data keeps working.
+export function normalizePeriods(cycle) {
+  const raw = cycle?.periods || cycle?.periodStarts || [];
+  return raw
+    .map(p => (typeof p === "string" ? { start: p, end: null } : p))
+    .sort((a, b) => a.start.localeCompare(b.start));
+}
+
+// The most recently started period that has no end logged yet, if any
+export function getOpenPeriod(cycle) {
+  const periods = normalizePeriods(cycle);
+  return periods.findLast(p => !p.end) || null;
+}
+
+// Phase estimate for a given day from the most recent period on/before it
+export function getPhaseForDate(cycle, targetKey) {
+  const periods = normalizePeriods(cycle).filter(p => p.start <= targetKey);
+  if (periods.length === 0) return null;
+
+  const lastPeriod = periods[periods.length - 1];
+
+  // Within a logged start–end range, phase is known for certain — no estimate needed
+  if (lastPeriod.end && targetKey <= lastPeriod.end) {
+    return { phase: "menstrual", cycleDay: daysBetween(targetKey, lastPeriod.start) + 1, ...CYCLE_PHASES.menstrual, overdue: false };
+  }
+
+  const cycleLength = cycle.cycleLength || DEFAULT_CYCLE_LENGTH;
+  const periodLength = lastPeriod.end
+    ? daysBetween(lastPeriod.end, lastPeriod.start) + 1
+    : cycle?.periodLength || DEFAULT_PERIOD_LENGTH;
+
+  const cycleDay = daysBetween(targetKey, lastPeriod.start) + 1;
+  const dayInCycle = ((cycleDay - 1) % cycleLength) + 1;
+
+  const ovulationDay = Math.max(cycleLength - 14, periodLength + 1);
+
+  let phase;
+  if (dayInCycle <= periodLength) phase = "menstrual";
+  else if (dayInCycle < ovulationDay - 1) phase = "follicular";
+  else if (dayInCycle <= ovulationDay + 1) phase = "ovulation";
+  else phase = "luteal";
+
+  return { phase, cycleDay: dayInCycle, ...CYCLE_PHASES[phase], overdue: cycleDay > cycleLength + 5 };
+}
+
+// Add/remove a period starting on targetKey (removes the whole period if one already starts there)
+export function togglePeriodStart(cycle, targetKey) {
+  const periods = normalizePeriods(cycle);
+  const idx = periods.findIndex(p => p.start === targetKey);
+  const next = idx >= 0
+    ? periods.filter((_, i) => i !== idx)
+    : [...periods, { start: targetKey, end: null }].sort((a, b) => a.start.localeCompare(b.start));
+  return { cycleLength: DEFAULT_CYCLE_LENGTH, periodLength: DEFAULT_PERIOD_LENGTH, ...cycle, periods: next, periodStarts: undefined };
+}
+
+// Log a full period range in one shot (manual entry) — replaces any period that starts on the same date
+export function logPeriodRange(cycle, start, end) {
+  const periods = normalizePeriods(cycle).filter(p => p.start !== start);
+  const next = [...periods, { start, end: end || null }].sort((a, b) => a.start.localeCompare(b.start));
+  return { cycleLength: DEFAULT_CYCLE_LENGTH, periodLength: DEFAULT_PERIOD_LENGTH, ...cycle, periods: next, periodStarts: undefined };
+}
+
+// Set/clear the end date on targetKey: closes the most recent open period starting on/before it,
+// or reopens it if targetKey is already logged as that period's end (correcting a mistake)
+export function togglePeriodEnd(cycle, targetKey) {
+  const periods = normalizePeriods(cycle);
+  const endIdx = periods.findIndex(p => p.end === targetKey);
+  let next = periods;
+  if (endIdx >= 0) {
+    next = periods.map((p, i) => (i === endIdx ? { ...p, end: null } : p));
+  } else {
+    const openIdx = periods.map((p, i) => ({ p, i })).reverse().find(({ p }) => !p.end && p.start <= targetKey)?.i;
+    if (openIdx !== undefined) next = periods.map((p, i) => (i === openIdx ? { ...p, end: targetKey } : p));
+  }
+  return { cycleLength: DEFAULT_CYCLE_LENGTH, periodLength: DEFAULT_PERIOD_LENGTH, ...cycle, periods: next, periodStarts: undefined };
+}
+
+// --- "Last time" lookup ---
+
+// Most recent day (excluding excludeKey) with at least one entry tagged with `pattern`
+export function getLastSessionForPattern(log, pattern, excludeKey) {
+  const dates = Object.keys(log)
+    .filter(isDateKey)
+    .filter(k => k !== excludeKey)
+    .sort((a, b) => b.localeCompare(a));
+
+  for (const date of dates) {
+    const entries = log[date].filter(e => e.category === pattern);
+    if (entries.length > 0) return { date, entries };
+  }
+  return null;
+}
+
+// Most recent day (excluding excludeKey) with a logged entry for this exact exercise name (case-insensitive)
+export function getLastEntryForExercise(log, exerciseName, excludeKey) {
+  const name = exerciseName.trim().toLowerCase();
+  if (!name) return null;
+
+  const dates = Object.keys(log)
+    .filter(isDateKey)
+    .filter(k => k !== excludeKey)
+    .sort((a, b) => b.localeCompare(a));
+
+  for (const date of dates) {
+    const entry = log[date].find(e => e.exercise.toLowerCase() === name);
+    if (entry) return { date, entry };
+  }
+  return null;
+}
+
+function bestSet(entry) {
+  return entry.sets.reduce(
+    (best, s) => {
+      const strength = s.weight ? estimateOneRepMax(s.weight, s.reps) : s.reps;
+      return strength > best.strength ? { strength, weight: s.weight, reps: s.reps } : best;
+    },
+    { strength: 0, weight: null, reps: 0 }
+  );
+}
+
+// For each exercise in a past session, find today's matching entry (if any) and compare best sets
+export function compareToLastSession(lastEntries, todayEntries) {
+  return lastEntries.map(entry => {
+    const match = todayEntries.find(e => e.exercise.toLowerCase() === entry.exercise.toLowerCase());
+    const last = bestSet(entry);
+    const today = match ? bestSet(match) : null;
+    const direction = !today ? null : today.strength > last.strength ? "up" : today.strength < last.strength ? "down" : "same";
+    return { exercise: entry.exercise, last, today, direction, loggedToday: !!match };
+  });
 }
 
 const LOCAL_BACKUP_PREFIX = "shitbucket:workout-backup:";

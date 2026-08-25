@@ -6,6 +6,12 @@ const FORMAT_RULES =
   `Start each section with its label in **bold** on its own line, then 2-4 terse sentences below it in plain text. ` +
   `Use **bold** sparingly elsewhere only for key numbers or exercise names. Separate sections with a blank line.`;
 
+const CYCLE_NOTE =
+  `\n\nSome log lines are tagged with an estimated menstrual cycle phase, e.g. "[follicular, day 7]" ` +
+  `(phases: menstrual, follicular, ovulation, luteal). If the data shows a real pattern, add one section ` +
+  `**Cycle & Strength** noting which phase(s) my numbers look strongest or weakest in. Only include this section ` +
+  `if the tags are actually present and a pattern is visible — don't force one, and don't give medical advice.`;
+
 const PROMPTS = {
   day: (label, log) =>
     `Analyze this single workout session I just completed.\n\n` +
@@ -42,7 +48,7 @@ export async function POST(req) {
     return Response.json({ error: "OPENROUTER_API_KEY is not configured." }, { status: 500 });
   }
 
-  const { scope, label, log } = await req.json();
+  const { scope, label, log, hasCycleData } = await req.json();
   if (!log || !log.trim()) {
     return Response.json({ error: "Nothing logged for this period yet." }, { status: 400 });
   }
@@ -51,10 +57,13 @@ export async function POST(req) {
   const buildPrompt = PROMPTS[scope] || PROMPTS.day;
 
   try {
+    let prompt = buildPrompt(label, log);
+    if (hasCycleData && scope !== "day") prompt += CYCLE_NOTE;
+
     const { text } = await generateText({
       model: openrouter("deepseek/deepseek-v4-flash"),
       temperature: 0.3,
-      prompt: buildPrompt(label, log),
+      prompt,
     });
 
     return Response.json({ summary: text });

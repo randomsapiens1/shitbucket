@@ -13,11 +13,16 @@ import {
   estimateOneRepMax,
   getPersonalRecords,
   getKnownExercises,
+  getLastEntryForExercise,
+  isDateKey,
+  getPhaseForDate,
   loadLocalBackups,
   saveLocalBackup,
   WEEKDAY_LABELS,
   MOVEMENT_PATTERNS,
 } from "@/lib/workoutLog";
+import CycleTracker from "@/components/detail/templates/CycleTracker";
+import LastTimeLookup from "@/components/detail/templates/LastTimeLookup";
 
 // How long to wait after the last edit before pushing a Telegram backup,
 // so a burst of set-logging doesn't spam the chat with one message per set.
@@ -156,6 +161,23 @@ function LocalBackupsPanel({ ideaId, onRestore, refreshKey }) {
   );
 }
 
+// Shows what happened last time this exact exercise was logged, while you're typing a new entry for it
+function LastExerciseHint({ log, exerciseName, excludeKey }) {
+  const last = useMemo(() => getLastEntryForExercise(log, exerciseName, excludeKey), [log, exerciseName, excludeKey]);
+  if (!last) return null;
+
+  const label = new Date(`${last.date}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const setsLabel = last.entry.sets
+    .map(s => (s.weight ? `${s.weight}kg×${s.reps}` : `${s.reps} reps`))
+    .join(", ");
+
+  return (
+    <p className="text-[10px] font-bold text-black/40 mb-2">
+      last time ({label}): {setsLabel}
+    </p>
+  );
+}
+
 function MovementPatternPicker({ value, onChange }) {
   return (
     <div className="flex flex-wrap gap-1.5 mb-2">
@@ -224,6 +246,7 @@ export default function WorkoutLogSection({ idea, onUpdate }) {
 
   const weekDates = useMemo(() => getWeekDates(today, weekOffset), [today, weekOffset]);
   const knownExercises = useMemo(() => getKnownExercises(log), [log]);
+  const cycle = idea.template_data?.__cycle || null;
   const selectedEntries = log[selected] || [];
   const selectedLabel = new Date(`${selected}T00:00:00`).toLocaleDateString("en-GB", {
     weekday: "long", day: "numeric", month: "short",
@@ -245,7 +268,7 @@ export default function WorkoutLogSection({ idea, onUpdate }) {
   const priorBests = useMemo(() => {
     const map = {};
     Object.entries(log).forEach(([date, entries]) => {
-      if (date === selected) return;
+      if (date === selected || !isDateKey(date)) return;
       entries.forEach(e => {
         e.sets.forEach(s => {
           if (!s.weight) return;
@@ -278,7 +301,8 @@ export default function WorkoutLogSection({ idea, onUpdate }) {
         body: JSON.stringify({
           scope: summaryScope,
           label: summaryLabel,
-          log: formatLogForPrompt(log, summaryDateKeys),
+          log: formatLogForPrompt(log, summaryDateKeys, cycle),
+          hasCycleData: !!cycle,
         }),
       });
       const data = await res.json();
@@ -471,6 +495,7 @@ export default function WorkoutLogSection({ idea, onUpdate }) {
           const hasEntries = (log[key] || []).length > 0;
           const isSelected = key === selected;
           const isToday = key === todayKey;
+          const phase = cycle ? getPhaseForDate(cycle, key) : null;
           return (
             <button
               key={idx}
@@ -485,6 +510,11 @@ export default function WorkoutLogSection({ idea, onUpdate }) {
             >
               <span className="text-[9px] font-extrabold uppercase opacity-60">{WEEKDAY_LABELS[idx]}</span>
               <span className="text-[calc((14/12)*var(--base-font-size))] font-extrabold leading-none">{d.getDate()}</span>
+              {phase && (
+                <span className={`text-[7px] font-extrabold uppercase leading-none ${isSelected || isToday ? "opacity-60" : "text-black/30"}`}>
+                  {phase.phase[0]}
+                </span>
+              )}
               <span className={`w-1 h-1 rounded-full ${hasEntries ? (isSelected ? "bg-white" : "bg-[#FF6A00]") : "bg-transparent"}`} />
             </button>
           );
@@ -596,6 +626,8 @@ export default function WorkoutLogSection({ idea, onUpdate }) {
             />
           </div>
 
+          <LastExerciseHint log={log} exerciseName={exercise} excludeKey={selected} />
+
           <MovementPatternPicker value={category} onChange={setCategory} />
 
           <SetRows sets={sets} onUpdateSet={updateSet} onRemoveSet={removeSetRow} />
@@ -621,6 +653,10 @@ export default function WorkoutLogSection({ idea, onUpdate }) {
         <LocalBackupsPanel ideaId={idea.id} refreshKey={log} onRestore={restoreLog} />
       </div>
     </Section>
+
+    <CycleTracker idea={idea} onUpdate={onUpdate} selected={selected} selectedLabel={selectedLabel} />
+
+    <LastTimeLookup log={log} />
 
     {personalRecords.length > 0 && (
       <Section label="personal records">
