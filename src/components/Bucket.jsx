@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchIdeas, createIdea, updateIdea as dbUpdateIdea, deleteIdea as dbDeleteIdea } from "@/lib/db";
 import { genId, isVideoLink, fetchYoutubeTitle, getFriendlyName } from "@/lib/utils";
-import { getTopicTemplate, TOPIC_TEMPLATE_KEYS } from "@/lib/topicTemplates";
+import { isSingletonTopic, TOPIC_TEMPLATE_KEYS } from "@/lib/topicTemplates";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import ListView from "@/components/list/ListView";
 import DetailView from "@/components/detail/DetailView";
@@ -57,7 +57,7 @@ export default function Bucket({ onLogout, userId }) {
   useEffect(() => {
     if (ideas.length === 0) return;
     const now     = new Date();
-    const expired = ideas.filter(i => i.expires_at && new Date(i.expires_at) <= now && !getTopicTemplate(i.topic));
+    const expired = ideas.filter(i => i.expires_at && new Date(i.expires_at) <= now && !isSingletonTopic(i.topic));
     if (expired.length > 0) {
       const ids = expired.map(i => i.id);
       const timer = setTimeout(async () => {
@@ -189,9 +189,9 @@ export default function Bucket({ onLogout, userId }) {
   }, [ideas, filterTag, searchQuery, sortBy]);
 
   const handleDump = useCallback(async (content, tags = [], expiresAt = null, topic = "General") => {
-    // Template topics (e.g. "workout") are a single ongoing tab per person -
+    // Singleton topics (e.g. "workout") are a single ongoing tab per person -
     // route into the existing one instead of fragmenting the log across duplicates.
-    if (getTopicTemplate(topic)) {
+    if (isSingletonTopic(topic)) {
       const existing = ideas.find(i => (i.topic || "General").toLowerCase() === topic.trim().toLowerCase());
       if (existing) {
         setActiveId(existing.id);
@@ -346,7 +346,7 @@ export default function Bucket({ onLogout, userId }) {
   const handleDeleteIdea = useCallback(async (id) => {
     setIdeas(prev => {
       const deletedIdea = prev.find(i => i.id === id);
-      if (!deletedIdea || getTopicTemplate(deletedIdea.topic)) return prev;
+      if (!deletedIdea || isSingletonTopic(deletedIdea.topic)) return prev;
 
       // Optimistic delete
       const newIdeas = prev.filter(i => i.id !== id);

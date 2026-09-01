@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { getTopicTemplate } from "@/lib/topicTemplates";
+import { isSingletonTopic } from "@/lib/topicTemplates";
 
 function getTimeOfDayIcon(h) {
   if (h >= 5  && h < 12) return "☀";
@@ -14,7 +14,7 @@ export default function HamburgerMenu({ open, onClose, fontSize, setFontSize, on
   const [user, setUser] = useState(null);
   const [now,  setNow]  = useState(null);
 
-  const permanentTabs = ideas.filter(i => getTopicTemplate(i.topic));
+  const permanentTabs = ideas.filter(i => isSingletonTopic(i.topic));
 
   useEffect(() => {
     if (open) {

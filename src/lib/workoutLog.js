@@ -1,4 +1,4 @@
-export const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
+export const WEEKDAY_LABELS = ["S", "S", "M", "T", "W", "T", "F"];
 export const MOVEMENT_PATTERNS = ["squat", "hinge", "push", "pull", "lunge", "rotate", "carry", "isolation"];
 
 // Reserved, non-date key inside a log object for cycle-tracking settings —
@@ -16,10 +16,10 @@ export function dateKey(d = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
-// Sun-Sat week containing `date`, shifted by `weekOffset` weeks
+// Sat-Fri week containing `date`, shifted by `weekOffset` weeks
 export function getWeekDates(date = new Date(), weekOffset = 0) {
   const start = new Date(date);
-  start.setDate(start.getDate() - start.getDay() + weekOffset * 7);
+  start.setDate(start.getDate() - ((start.getDay() + 1) % 7) + weekOffset * 7);
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start);
     d.setDate(start.getDate() + i);

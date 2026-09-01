@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
-import { getTopicTemplate } from "@/lib/topicTemplates";
+import { isSingletonTopic } from "@/lib/topicTemplates";
 
 export default function DetailMenu({ show, onClose, onDelete, isOwner, idea, onShowCollaborators }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const isPermanent = !!getTopicTemplate(idea.topic);
+  const isPermanent = isSingletonTopic(idea.topic);
 
   if (!show) return null;
 

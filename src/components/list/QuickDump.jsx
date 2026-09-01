@@ -166,7 +166,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
         <div className="mt-4">
           <p className="text-[calc((10/12)*var(--base-font-size))] font-extrabold uppercase tracking-[0.12em] text-black/40 mb-2">Topic</p>
           <div className="flex gap-2 mb-2 overflow-x-auto pb-1 no-scrollbar">
-            {["General", ...allTopics.filter(t => t !== "General")].slice(0, 4).map(t => (
+            {["General", "games", ...allTopics.filter(t => t !== "General" && t !== "games")].slice(0, 4).map(t => (
               <button
                 key={t}
                 onClick={() => { setTopic(t); setIsNewTopic(false); }}
