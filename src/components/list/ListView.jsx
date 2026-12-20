@@ -1,10 +1,11 @@
 "use client";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState } from "react";
 import SortDropdown from "@/components/ui/SortDropdown";
 import QuickDump from "@/components/list/QuickDump";
 import TagFilter from "@/components/list/TagFilter";
 import IdeaCard from "@/components/list/IdeaCard";
 import ManifestoWindow from "@/components/ui/ManifestoWindow";
+import PageHeader from "@/components/ui/PageHeader";
 import {
   DndContext,
   closestCenter,
@@ -20,13 +21,6 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
-
-function getTimeOfDayIcon(h) {
-  if (h >= 5  && h < 12) return "☀";
-  if (h >= 12 && h < 17) return "◑";
-  if (h >= 17 && h < 21) return "◐";
-  return "●";
-}
 
 export default function ListView({
   ideas,
@@ -51,13 +45,6 @@ export default function ListView({
   onOpenMenu,
 }) {
   const [showManifesto, setShowManifesto] = useState(false);
-  const [now,         setNow]         = useState(null);
-
-  useEffect(() => {
-    setNow(new Date());
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -74,155 +61,56 @@ export default function ListView({
 
   return (
     <div 
-      className="min-h-screen bg-[#FFFFFF] text-[#121212] max-w-xl mx-auto"
+      className="min-h-screen bg-white text-[#111] max-w-xl mx-auto"
       style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}
     >
 
+      {/* Header */}
+      <div className="px-4" style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}>
+        <PageHeader title="ShitBucket" onOpenNav={onOpenMenu} logo />
+        <button
+          onClick={() => setShowManifesto(true)}
+          className="-mt-3 mb-4 text-[14px] text-black/45 flex items-center gap-1.5"
+        >
+          {ideas.length} {ideas.length === 1 ? "idea" : "ideas"} in the pile
+          <span className="w-4 h-4 rounded-full bg-[#F0F0F0] text-[10px] font-semibold text-black/50 flex items-center justify-center">?</span>
+        </button>
+      </div>
+
       {/* Error state */}
       {error && (
-        <div className="px-4 pt-4">
-          <div className="bg-red-50 border border-red-500 rounded-2xl p-4 flex flex-col gap-3 shadow-hard-sm">
-            <div className="flex items-start gap-3 text-red-700">
-              <span className="text-xl">⚠️</span>
-              <div>
-                <p className="text-[calc((13/12)*var(--base-font-size))] font-semibold uppercase tracking-tight">Load Error</p>
-                <p className="text-[calc((12/12)*var(--base-font-size))] font-bold opacity-80">{error}</p>
-              </div>
+        <div className="px-4 mb-3">
+          <div className="rounded-[22px] p-4 flex items-center gap-3" style={{ background: "#FDECEC" }}>
+            <div className="flex-1 min-w-0">
+              <p className="text-[15px] font-semibold text-[#B42318]">Couldn&apos;t load your pile</p>
+              <p className="text-[13px] text-[#B42318]/75 truncate">{error}</p>
             </div>
-            <button
-              onClick={onRetry}
-              className="bg-red-500 text-white font-semibold text-[calc((12/12)*var(--base-font-size))] px-4 py-2 rounded-xl border border-red-500 shadow-hard-sm transition-all"
-            >
-              retry loading
+            <button onClick={onRetry} className="h-10 px-4 rounded-full bg-[#B42318] text-white text-[14px] font-semibold shrink-0">
+              Retry
             </button>
           </div>
         </div>
       )}
 
-
-      {/* ── Header (logo + clock + menu merged) ── */}
-      <div 
-        className="px-4 pb-2"
-        style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}
-      >
-        <div
-          className="flex items-center gap-3"
-          style={{
-            height: 64,
-            borderRadius: 20,
-            padding: "0 16px",
-            background: "#FFFFFF",
-            boxShadow:
-              "0 2px 12px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.7)",
-            border: "1px solid rgba(0,0,0,0.07)",
-          }}
-        >
-          {/* Left: logo + wordmark */}
-          <div className="flex items-center gap-2.5 shrink min-w-0">
-            <img
-              src="/logo-shitBucket-day.png"
-              alt="ShitBucket"
-              style={{ width: 28, height: 28, objectFit: "contain" }}
-              className="shrink-0"
-            />
-            <span
-              className="leading-none select-none truncate"
-              style={{
-                fontFamily: "'Inter', sans-serif",
-                fontSize: 'calc((18/12)*var(--base-font-size))',
-                fontWeight: 600,
-                color: "#0A0A0A",
-                letterSpacing: "-0.02em",
-              }}
-            >
-              ShitBucket
-            </span>
-          </div>
-
-          {/* Center: date */}
-          <div className="flex-1 flex items-center justify-end gap-3">
-            {now && (
-              <div className="flex flex-col items-end shrink-0" style={{ gap: 2 }}>
-                <div className="flex items-center gap-1">
-                  <span style={{ fontSize: 'calc((8/12)*var(--base-font-size))', color: "rgba(10,10,10,0.35)", lineHeight: 1 }}>
-                    {getTimeOfDayIcon(now.getHours())}
-                  </span>
-                  <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 'calc((8/12)*var(--base-font-size))', fontWeight: 700, color: "#FF6A00", letterSpacing: "0.14em" }}>
-                    {now.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}
-                  </span>
-                </div>
-                <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 'calc((13/12)*var(--base-font-size))', fontWeight: 600, color: "#0A0A0A", letterSpacing: "-0.01em" }}>
-                  {now.toLocaleDateString("en-US", { month: "short" }).toUpperCase()} {String(now.getDate()).padStart(2, "0")}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Right: menu button */}
-          <div className="relative shrink-0">
-            <button
-              onClick={onOpenMenu}
-              className="flex items-center justify-center transition-all duration-150 active:scale-95"
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 13,
-                background: "#FFFFFF",
-                boxShadow: "0 1px 6px rgba(0,0,0,0.09), 0 1px 2px rgba(0,0,0,0.05)",
-                border: "1px solid rgba(0,0,0,0.08)",
-              }}
-              title="Menu"
-            >
-              <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
-                <rect x="0" y="0"   width="16" height="2" rx="1" fill="#0A0A0A"/>
-                <rect x="0" y="5"   width="11" height="2" rx="1" fill="#0A0A0A"/>
-                <rect x="0" y="10"  width="7"  height="2" rx="1" fill="#0A0A0A"/>
-              </svg>
-            </button>
-            <span
-              className="absolute top-[8px] right-[8px] pointer-events-none"
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: "50%",
-                background: "#FF6A00",
-                border: "1.5px solid #FFFFFF",
-              }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Stats + search */}
-      <div className="px-4 pb-2 flex items-center gap-2">
-        <button 
-          onClick={() => setShowManifesto(true)}
-          className="bg-black text-white rounded-xl px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-semibold flex items-center gap-2 shadow-hard-sm whitespace-nowrap hover:bg-[#FF6A00] transition-colors"
-        >
-          <span>{ideas.length} {ideas.length === 1 ? "idea" : "ideas"}</span>
-          <span className="opacity-40 ml-1">?</span>
-        </button>
-
-        <div className="relative flex-1">
-          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/30 pointer-events-none">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-          </div>
+      {/* Search */}
+      <div className="px-4">
+        <div className="relative">
+          <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-black/35 pointer-events-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="7.5" /><path d="M20.5 20.5l-4.2-4.2" />
+          </svg>
           <input
-            className="w-full bg-white border border-black/10 rounded-2xl pl-10 pr-10 py-2.5 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 focus:bg-[#FFFFFF] transition shadow-hard-sm"
-            placeholder="search your pile..."
+            className="w-full h-12 bg-[#F5F5F5] rounded-full pl-11 pr-11 text-[15px] text-black outline-none placeholder:text-black/35"
+            placeholder="Search your pile"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-black/40 hover:text-black transition"
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/10 flex items-center justify-center"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
+              <svg width="10" height="10" viewBox="0 0 14 14" stroke="#111" strokeWidth="2" strokeLinecap="round"><path d="M2 2l10 10M12 2L2 12" /></svg>
             </button>
           )}
         </div>
@@ -236,28 +124,30 @@ export default function ListView({
         <TagFilter tags={allTags} activeTag={filterTag} onSelect={setFilterTag} />
       )}
 
-      {/* Section header */}
+      {/* Pile header */}
       {ideas.length > 0 && (
-        <div className="flex items-center justify-between px-4 pt-7 pb-3">
-          <span className="text-[calc((22/12)*var(--base-font-size))] font-semibold uppercase tracking-tight text-black">
-            the pile
+        <div className="flex items-center justify-between px-4 pt-8 pb-3">
+          <span className="text-[20px] font-bold tracking-[-0.02em] text-[#111]">
+            {filterTag ? <>Tagged <span className="text-[#F26B3A]">{filterTag}</span></> : "The pile"}
           </span>
           <SortDropdown value={sortBy} onChange={setSortBy} />
         </div>
       )}
 
-      {/* Idea cards unified pile */}
-      <div className="px-4 pt-1 space-y-3 pb-4">
+      {/* Idea cards */}
+      <div className="px-4 pb-4">
         {ideas.length === 0 && (
-          <div className="text-center font-bold text-black/30 text-[calc((13/12)*var(--base-font-size))] py-10">
-            your pile is empty. dump something!
+          <div className="bg-[#F5F5F5] rounded-[22px] p-5 mt-6">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45">Empty pile</p>
+            <p className="text-[20px] font-bold tracking-[-0.02em] mt-1.5">Dump your first thought</p>
+            <p className="text-[14px] text-black/55 mt-1.5 leading-relaxed">Half-ideas, links, lists, shower thoughts. Sort them out later.</p>
           </div>
         )}
-        
+
         {filtered.length === 0 && ideas.length > 0 && (
-          <div className="text-center font-bold text-black/30 text-[calc((13/12)*var(--base-font-size))] py-16">
-            nothing here yet.
-          </div>
+          <p className="text-[15px] text-black/40 py-10 text-center">
+            {searchQuery ? `Nothing matches "${searchQuery}".` : "Nothing here yet."}
+          </p>
         )}
 
         <DndContext
@@ -267,7 +157,7 @@ export default function ListView({
           modifiers={[restrictToVerticalAxis]}
         >
           <SortableContext items={filtered.map(i => i.id)} strategy={verticalListSortingStrategy}>
-            <div className="space-y-3">
+            <div className="flex flex-col gap-2">
               {filtered.map(idea => (
                 <IdeaCard
                   key={idea.id}

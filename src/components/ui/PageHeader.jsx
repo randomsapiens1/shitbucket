@@ -3,10 +3,14 @@
 const INK = "#111111";
 
 // Shared page header for the permanent tabs: big title, optional date picker, menu button
-export default function PageHeader({ title, date, onOpenNav }) {
+// `logo` shows the ShitBucket bucket mark before the title
+export default function PageHeader({ title, date, onOpenNav, logo }) {
   return (
     <div className="flex items-center justify-between mb-5">
-      <h1 className="text-[30px] font-bold tracking-[-0.03em] text-[#111]">{title}</h1>
+      <div className="flex items-center gap-2.5 min-w-0">
+        {logo && <img src="/logo-shitBucket-day.png" alt="ShitBucket" className="w-14 h-14 -my-2 object-contain shrink-0" />}
+        <h1 className={`${logo ? "text-[24px]" : "text-[30px]"} font-bold tracking-[-0.03em] text-[#111] truncate`}>{title}</h1>
+      </div>
       <div className="flex items-center gap-2">
         {date && (
           <label className="relative w-10 h-10 rounded-full bg-[#F0F0F0] flex items-center justify-center cursor-pointer" aria-label="Pick a date">

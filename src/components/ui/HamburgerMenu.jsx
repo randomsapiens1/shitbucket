@@ -51,7 +51,10 @@ export default function HamburgerMenu({ open, onClose, current, onNavigate, onOp
       <div className="w-full max-w-xl mx-auto flex-1 flex flex-col min-h-0 px-4">
         {/* Top bar */}
         <div className="flex items-center justify-between h-16 shrink-0">
-          <span className="text-[15px] font-semibold tracking-tight">ShitBucket</span>
+          <span className="flex items-center gap-2">
+            <img src="/logo-shitBucket-day.png" alt="" className="w-8 h-8 object-contain" />
+            <span className="text-[16px] font-semibold tracking-tight">ShitBucket</span>
+          </span>
           <button onClick={onClose} aria-label="Close menu" className="w-10 h-10 -mr-2 flex items-center justify-center text-[#111]">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />

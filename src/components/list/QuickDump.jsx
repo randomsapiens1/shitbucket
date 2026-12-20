@@ -10,6 +10,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
   const [isNewTopic, setIsNewTopic] = useState(false);
   const [newTopic, setNewTopic]   = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
 
   const ref          = useRef(null);
   const containerRef = useRef(null);
@@ -98,26 +99,29 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const selectedTopic = isNewTopic ? newTopic.trim() || "New topic" : topic;
+  const expiryLabel = EXPIRY_OPTIONS.find(o => o.value === expiry)?.label;
+  const summary = [
+    selectedTopic,
+    expiry === "forever" ? "Never expires" : `Expires in ${expiryLabel}`,
+    tags.length ? tags.map(t => `#${t}`).join(" ") : null,
+  ].filter(Boolean).join(" · ");
+  const pill = (on) => (on ? { background: "#111", color: "#fff" } : { background: "#fff", color: "#111" });
+  const label = "text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45 mb-2";
+
   return (
-    <div className="relative px-4 pt-5" ref={containerRef}>
-      <div className="rounded-2xl bg-white border border-black/10 shadow-hard sm:p-5 p-4">
-
-        {/* Header row */}
-        <div className="flex justify-between items-baseline mb-3">
-          <h2 className="text-[calc((15/12)*var(--base-font-size))] font-semibold text-black">what are you thinking?</h2>
-          <span className="text-[calc((11/12)*var(--base-font-size))] font-bold text-black/40">{charCount}/500</span>
-        </div>
-
-        {/* Textarea */}
-        <div className="relative group/textarea">
+    <div className="relative px-4 pt-4" ref={containerRef}>
+      <div className="rounded-[22px] bg-[#F5F5F5] p-3">
+        {/* Writing area */}
+        <div className="bg-white rounded-[18px]">
           <textarea
             ref={ref}
-            rows={5}
+            rows={4}
             maxLength={500}
-            placeholder="write it down..."
+            placeholder="What are you thinking?"
             onChange={(e) => setCharCount(e.target.value.length)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) { 
+              if (e.key === "Enter" && !e.shiftKey) {
                 const value = ref.current.value;
                 const start = ref.current.selectionStart;
                 const linesBefore = value.substring(0, start).split("\n");
@@ -142,133 +146,133 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
                     setCharCount(ref.current.value.length);
                   }
                 } else {
-                  e.preventDefault(); 
-                  handleDump(); 
+                  e.preventDefault();
+                  handleDump();
                 }
               }
             }}
-            className="w-full rounded-2xl border border-black/10 bg-[#FFFFFF] px-4 py-4 text-black font-bold resize-none outline-none placeholder:text-black/30 text-[calc((15/12)*var(--base-font-size))] leading-relaxed focus:border-black/30 transition"
+            className="w-full bg-transparent px-4 pt-4 pb-1 text-[#111] resize-none outline-none placeholder:text-black/30 text-[calc((16/12)*var(--base-font-size))] leading-relaxed"
           />
-          <button
-            type="button"
-            onClick={toggleChecklist}
-            className="absolute bottom-3 right-3 p-2 rounded-xl bg-black/5 hover:bg-black/10 transition-colors text-black/40 hover:text-black"
-            title="Create checklist"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/>
-              <circle cx="4" cy="6" r="1.5" /><circle cx="4" cy="12" r="1.5" /><circle cx="4" cy="18" r="1.5" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Topic Selection */}
-        <div className="mt-4">
-          <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.12em] text-black/40 mb-2">Topic</p>
-          <div className="flex gap-2 mb-2 overflow-x-auto pb-1 no-scrollbar">
-            {["General", "games", ...allTopics.filter(t => t !== "General" && t !== "games")].slice(0, 4).map(t => (
-              <button
-                key={t}
-                onClick={() => { setTopic(t); setIsNewTopic(false); }}
-                className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-semibold border border-black/10 whitespace-nowrap"
-                style={{
-                  background: !isNewTopic && topic === t ? "#FF6A00" : "#fff",
-                  color:      !isNewTopic && topic === t ? "#fff" : "#000",
-                }}
-              >
-                {t}
-              </button>
-            ))}
+          <div className="flex items-center justify-between px-2 pb-2">
             <button
-              onClick={() => setIsNewTopic(true)}
-              className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-semibold border border-black/10 whitespace-nowrap"
-              style={{
-                background: isNewTopic ? "#FF6A00" : "#fff",
-                color:      isNewTopic ? "#fff" : "#000",
-              }}
+              type="button"
+              onClick={toggleChecklist}
+              className="h-9 px-3 rounded-full flex items-center gap-1.5 text-[13px] font-medium text-black/50 active:bg-black/5"
+              title="Make this line a checklist item"
             >
-              + custom
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="6" height="6" rx="1.5" /><path d="M4.5 7l1 1 2-2" /><path d="M12 7h9M12 17h9" /><rect x="3" y="14" width="6" height="6" rx="1.5" />
+              </svg>
+              Checklist
             </button>
-          </div>
-          {isNewTopic && (
-            <input
-              className="w-full bg-[#FFFFFF] border border-black/10 rounded-xl px-4 py-2 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 mb-2 focus:bg-white transition"
-              placeholder="name your topic..."
-              value={newTopic}
-              onChange={(e) => setNewTopic(e.target.value)}
-              autoFocus
-            />
-          )}
-        </div>
-
-        {/* Expiry */}
-        <div className="mt-4">
-          <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.12em] text-black/40 mb-2">expires</p>
-          <div className="flex gap-2 flex-wrap">
-            {EXPIRY_OPTIONS.map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => setExpiry(opt.value)}
-                className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-semibold border border-black/10 transition-all shadow-hard-sm"
-                style={{
-                  background: expiry === opt.value ? "#000" : "#fff",
-                  color:      expiry === opt.value ? "#fff" : "#000",
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
+            <span className={`text-[12px] tabular-nums pr-2 ${charCount > 450 ? "text-[#F26B3A]" : "text-black/30"}`}>{charCount}/500</span>
           </div>
         </div>
 
-        {/* Tags */}
-        <div className="mt-4">
-          {tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-3">
-              {tags.map(t => (
-                <span
+        {/* Options, folded away by default */}
+        <button
+          onClick={() => setShowOptions(v => !v)}
+          className="w-full flex items-center gap-2 px-2 pt-3 pb-1 text-left"
+        >
+          <span className="text-[13px] font-semibold text-[#111] shrink-0">Options</span>
+          <span className="flex-1 min-w-0 text-[13px] text-black/45 truncate">{summary}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+            style={{ transform: showOptions ? "rotate(180deg)" : "none", transition: "transform .2s" }} className="shrink-0">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        {showOptions && (
+          <div className="px-1 pt-3">
+            <p className={label}>Topic</p>
+            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+              {["General", ...allTopics.filter(t => t !== "General")].slice(0, 5).map(t => (
+                <button
                   key={t}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[calc((11/12)*var(--base-font-size))] font-semibold bg-black text-white border border-black/10 break-all"
+                  onClick={() => { setTopic(t); setIsNewTopic(false); }}
+                  className="shrink-0 h-9 px-4 rounded-full text-[14px] font-medium whitespace-nowrap"
+                  style={pill(!isNewTopic && topic === t)}
                 >
                   {t}
-                  <button onClick={() => setTags(tags.filter(x => x !== t))} className="opacity-60 hover:opacity-100 ml-0.5">×</button>
-                </span>
+                </button>
+              ))}
+              <button
+                onClick={() => setIsNewTopic(true)}
+                className="shrink-0 h-9 px-4 rounded-full text-[14px] font-medium whitespace-nowrap"
+                style={pill(isNewTopic)}
+              >
+                + New
+              </button>
+            </div>
+            {isNewTopic && (
+              <input
+                className="w-full h-11 mt-2 bg-white rounded-[14px] px-4 text-[15px] text-[#111] outline-none placeholder:text-black/30"
+                placeholder="Name your topic"
+                value={newTopic}
+                onChange={(e) => setNewTopic(e.target.value)}
+                autoFocus
+              />
+            )}
+
+            <p className={`${label} mt-4`}>Expires</p>
+            <div className="grid grid-cols-4 gap-2">
+              {EXPIRY_OPTIONS.map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => setExpiry(opt.value)}
+                  className="h-10 rounded-full text-[14px] font-medium"
+                  style={pill(expiry === opt.value)}
+                >
+                  {opt.value === "forever" ? "Never" : opt.label}
+                </button>
               ))}
             </div>
-          )}
 
-          <div className="relative">
-            <input
-              className="w-full bg-[#FFFFFF] border border-black/10 rounded-xl px-4 py-2.5 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 focus:bg-white transition"
-              placeholder="+ add tag (press Enter)"
-              value={tagInput}
-              onFocus={() => setShowSuggestions(true)}
-              onChange={(e) => { setTagInput(e.target.value); setShowSuggestions(true); }}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
-            />
-
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute bottom-full left-0 mb-2 w-full bg-white border border-black/10 rounded-xl py-1 z-50 shadow-hard">
-                {suggestions.map(s => (
-                  <button
-                    key={s}
-                    onClick={() => addTag(s)}
-                    className="w-full text-left px-4 py-2.5 text-[calc((13/12)*var(--base-font-size))] font-bold text-black hover:bg-[#CAFF00] transition-colors"
-                  >
-                    {s}
-                  </button>
+            <p className={`${label} mt-4`}>Tags</p>
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {tags.map(t => (
+                  <span key={t} className="h-8 pl-3 pr-1.5 rounded-full bg-[#111] text-white text-[13px] font-medium flex items-center gap-1 break-all">
+                    {t}
+                    <button onClick={() => setTags(tags.filter(x => x !== t))} aria-label={`Remove ${t}`} className="w-5 h-5 rounded-full flex items-center justify-center opacity-70">
+                      <svg width="8" height="8" viewBox="0 0 14 14" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><path d="M2 2l10 10M12 2L2 12" /></svg>
+                    </button>
+                  </span>
                 ))}
               </div>
             )}
+            <div className="relative">
+              <input
+                className="w-full h-11 bg-white rounded-[14px] px-4 text-[15px] text-[#111] outline-none placeholder:text-black/30"
+                placeholder="Add a tag and press Enter"
+                value={tagInput}
+                onFocus={() => setShowSuggestions(true)}
+                onChange={(e) => { setTagInput(e.target.value); setShowSuggestions(true); }}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
+              />
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute bottom-full left-0 mb-2 w-full bg-white border border-black/[0.06] rounded-[16px] p-1.5 z-50 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+                  {suggestions.map(sug => (
+                    <button
+                      key={sug}
+                      onClick={() => addTag(sug)}
+                      className="w-full text-left px-3 h-10 rounded-[10px] text-[14px] text-[#111] hover:bg-[#F5F5F5]"
+                    >
+                      {sug}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Dump button */}
         <button
           onClick={handleDump}
-          className="mt-5 w-full flex items-center justify-center gap-2 rounded-2xl bg-black text-white px-6 py-3.5 font-semibold text-[calc((14/12)*var(--base-font-size))] border border-black/10 shadow-hard-sm transition-all hover:bg-[#FF6A00] hover:text-white"
+          disabled={charCount === 0}
+          className="mt-3 w-full h-14 rounded-[18px] bg-[#111] text-white text-[16px] font-semibold active:opacity-90 disabled:opacity-30 transition-opacity"
         >
-          dump it
+          Dump it
         </button>
       </div>
     </div>
