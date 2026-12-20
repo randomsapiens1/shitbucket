@@ -29,7 +29,7 @@ export default memo(function IdeaCard({ idea, onClick, onPin, userId }) {
     <div ref={setNodeRef} style={style} className="relative group">
       <button
         onClick={onClick}
-        className={`w-full text-left rounded-3xl border-2 border-black shadow-hard sm:p-5 p-4 bg-white transition-all active:shadow-none active:translate-x-[4px] active:translate-y-[4px] min-h-[110px] flex flex-col justify-center ${
+        className={`w-full text-left rounded-2xl border border-black/10 shadow-hard sm:p-5 p-4 bg-white transition-all min-h-[110px] flex flex-col justify-center ${
           idea.pinned ? "border-l-[6px] border-l-[#FF6A00]" : ""
         } ${idea.optimistic ? "opacity-60 grayscale-[50%]" : "opacity-100"}`}
       >
@@ -50,7 +50,7 @@ export default memo(function IdeaCard({ idea, onClick, onPin, userId }) {
 
           <div className="flex-1 min-w-0">
             {/* Title */}
-            <div className="text-[calc((16/12)*var(--base-font-size))] font-extrabold leading-snug text-black pr-8 break-all">
+            <div className="text-[calc((16/12)*var(--base-font-size))] font-semibold leading-snug text-black pr-8 break-words">
               {idea.title}
             </div>
 
@@ -60,14 +60,14 @@ export default memo(function IdeaCard({ idea, onClick, onPin, userId }) {
                 {timeAgo(idea.updated_at)}
               </span>
               {userId && idea.user_id !== userId && (
-                <span className="text-[calc((10/12)*var(--base-font-size))] font-extrabold text-[#FF6A00] bg-[#FF6A00]/10 border border-[#FF6A00]/30 rounded-full px-2 py-0.5 uppercase tracking-tight">
+                <span className="text-[calc((10/12)*var(--base-font-size))] font-semibold text-[#FF6A00] bg-[#FF6A00]/10 border border-[#FF6A00]/30 rounded-full px-2 py-0.5 uppercase tracking-tight">
                   👥 shared
                 </span>
               )}
               {idea.expires_at && (
                 <>
                   <span className="text-black/20 text-[calc((10/12)*var(--base-font-size))]">•</span>
-                  <span className="text-[calc((10/12)*var(--base-font-size))] font-extrabold text-[#FF6A00] uppercase tracking-tight">
+                  <span className="text-[calc((10/12)*var(--base-font-size))] font-semibold text-[#FF6A00] uppercase tracking-tight">
                     {formatCountdown(idea.expires_at)}
                   </span>
                 </>
@@ -79,7 +79,7 @@ export default memo(function IdeaCard({ idea, onClick, onPin, userId }) {
               {(idea.tags || []).map(tag => (
                 <span
                   key={tag}
-                  className="px-2.5 py-1 rounded-full text-[calc((11/12)*var(--base-font-size))] font-bold border border-black/20 bg-[#FFF8EE] text-black break-all"
+                  className="px-2.5 py-1 rounded-full text-[calc((11/12)*var(--base-font-size))] font-bold border border-black/20 bg-[#FFFFFF] text-black break-words"
                 >
                   {tag}
                 </span>
@@ -102,8 +102,8 @@ export default memo(function IdeaCard({ idea, onClick, onPin, userId }) {
           {/* Art Preview */}
           {previewSketch && (
             <div className="shrink-0 self-start">
-              <div className="w-16 h-12 bg-white border-2 border-black p-1 shadow-hard-sm">
-                <div className="w-full h-full bg-[#FFF8EE] border border-black/5 overflow-hidden">
+              <div className="w-16 h-12 bg-white border border-black/10 p-1 shadow-hard-sm">
+                <div className="w-full h-full bg-[#FFFFFF] border border-black/5 overflow-hidden">
                   <img src={previewSketch.data} alt="preview" className="w-full h-full object-contain grayscale-[20%]" />
                 </div>
               </div>

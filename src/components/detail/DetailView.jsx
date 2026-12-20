@@ -15,9 +15,9 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import Section from "@/components/ui/Section";
 import DrawingCanvas from "@/components/ui/DrawingCanvas";
-import { getTopicTemplate } from "@/lib/topicTemplates";
+import { getTopicTemplate, isSingletonTopic } from "@/lib/topicTemplates";
 
-export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, userId }) {
+export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, userId, onOpenNav, onNavigate }) {
   const TopicTemplate = getTopicTemplate(idea.topic);
   const [newThought,        setNewThought]        = useState("");
   const [newTag,            setNewTag]            = useState("");
@@ -229,9 +229,21 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
     }
   }
 
+  // Permanent tabs (workout, todo) are full pages that draw their own header
+  if (TopicTemplate && isSingletonTopic(idea.topic)) {
+    return (
+      <div
+        className="min-h-screen bg-white text-black max-w-xl mx-auto px-4"
+        style={{ paddingTop: "calc(16px + env(safe-area-inset-top))", paddingBottom: "calc(64px + env(safe-area-inset-bottom))" }}
+      >
+        <TopicTemplate idea={idea} onUpdate={onUpdate} onOpenNav={onOpenNav} onNavigate={onNavigate} />
+      </div>
+    );
+  }
+
   return (
     <div 
-      className="min-h-screen bg-[#FFF8EE] text-black max-w-xl mx-auto"
+      className="min-h-screen bg-[#FFFFFF] text-black max-w-xl mx-auto"
       style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}
     >
       {activeDraw && (
@@ -266,12 +278,12 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
 
       {/* Header */}
       <div 
-        className="flex justify-between items-center px-4 pb-4 border-b-2 border-black bg-white"
+        className="flex justify-between items-center px-4 pb-4 border-b border-black/10 bg-white"
         style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}
       >
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 text-black font-extrabold text-[calc((13/12)*var(--base-font-size))] bg-[#FFF8EE] border-2 border-black rounded-xl px-3 py-1.5 shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px]"
+          className="flex items-center gap-1.5 text-black font-semibold text-[calc((13/12)*var(--base-font-size))] bg-[#FFFFFF] border border-black/10 rounded-xl px-3 py-1.5 shadow-hard-sm transition-all"
         >
           ← back
         </button>
@@ -279,7 +291,7 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
           <button
             onClick={handleCopyIdea}
             title="Copy entire board for AI"
-            className={`flex items-center justify-center border-2 border-black rounded-xl w-10 h-10 shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px] ${
+            className={`flex items-center justify-center border border-black/10 rounded-xl w-10 h-10 shadow-hard-sm transition-all ${
               ideaCopied ? "bg-[#CAFF00] text-black" : "bg-white text-[#FF6A00] hover:bg-black/5"
             }`}
           >
@@ -297,9 +309,20 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
           {isOwner && (
             <button
               onClick={() => setShowMenu(!showMenu)}
-              className="border-2 border-black text-black font-extrabold text-base px-2.5 py-1.5 rounded-xl shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px] hover:bg-black/5"
+              className="border border-black/10 text-black font-semibold text-base px-2.5 py-1.5 rounded-xl shadow-hard-sm transition-all hover:bg-black/5"
             >
               ⋯
+            </button>
+          )}
+          {onOpenNav && (
+            <button
+              onClick={onOpenNav}
+              aria-label="Open navigation"
+              className="flex items-center justify-center border border-black/10 bg-white rounded-xl w-10 h-10 shadow-hard-sm transition-all"
+            >
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+                <rect x="0" y="0" width="16" height="2" rx="1" fill="#0A0A0A"/><rect x="0" y="5" width="11" height="2" rx="1" fill="#0A0A0A"/><rect x="0" y="10" width="7" height="2" rx="1" fill="#0A0A0A"/>
+              </svg>
             </button>
           )}
         </div>
@@ -317,7 +340,7 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
       {/* Content */}
       <div className="px-4 pb-10">
         <AutoResizeTextarea
-          className="w-full bg-transparent text-[calc((24/12)*var(--base-font-size))] font-extrabold text-black leading-snug pt-5 pb-1 outline-none border-none placeholder:text-black/20 break-all"
+          className="w-full bg-transparent text-[calc((24/12)*var(--base-font-size))] font-semibold text-black leading-snug pt-5 pb-1 outline-none border-none placeholder:text-black/20 break-words"
           value={idea.title}
           onChange={(e) => onUpdate(i => { i.title = e.target.value; })}
           placeholder="Idea title..."
@@ -332,13 +355,13 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
           {idea.expires_at && (
             <>
               <span>•</span>
-              <span className="text-[#FF6A00] font-extrabold uppercase tracking-tight">
+              <span className="text-[#FF6A00] font-semibold uppercase tracking-tight">
                 {formatCountdown(idea.expires_at)}
               </span>
             </>
           )}
           {!isOwner && (
-            <span className="text-[#FF6A00] font-extrabold bg-[#FF6A00]/10 border border-[#FF6A00]/30 rounded-full px-2 py-0.5 uppercase tracking-tight text-[calc((10/12)*var(--base-font-size))]">
+            <span className="text-[#FF6A00] font-semibold bg-[#FF6A00]/10 border border-[#FF6A00]/30 rounded-full px-2 py-0.5 uppercase tracking-tight text-[calc((10/12)*var(--base-font-size))]">
               👥 shared
             </span>
           )}
@@ -356,7 +379,7 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
           <>
             <div className="mb-8">
               <AutoResizeTextarea
-                className="w-full bg-white border-2 border-black/10 focus:border-black rounded-2xl px-5 py-4 text-black text-[calc((15/12)*var(--base-font-size))] font-bold outline-none transition placeholder:text-black/20 shadow-hard-sm focus:shadow-hard"
+                className="w-full bg-white border border-black/10 focus:border-black/30 rounded-2xl px-5 py-4 text-black text-[calc((15/12)*var(--base-font-size))] font-bold outline-none transition placeholder:text-black/20 shadow-hard-sm focus:shadow-hard"
                 placeholder="What's the main gist?"
                 value={idea.thought || ""}
                 onChange={(e) => onUpdate(i => { i.thought = e.target.value; })}

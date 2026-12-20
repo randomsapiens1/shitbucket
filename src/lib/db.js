@@ -180,3 +180,45 @@ export async function removeCollaborator(ideaId, userId) {
 
   if (error) throw error;
 }
+
+// ============ DEVICES ============
+
+export async function createDeviceToken(deviceName, platform) {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) throw new Error("Not authenticated");
+
+  const res = await fetch("/api/devices/pair", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({ device_name: deviceName, platform: platform || null }),
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Failed to pair device");
+  return data;
+}
+
+export async function fetchDeviceTokens() {
+  const { data, error } = await supabase
+    .from("device_tokens")
+    .select("id, device_name, platform, token_prefix, created_at, last_seen_at")
+    .is("revoked_at", null)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}
+
+export async function revokeDeviceToken(id) {
+  const { error } = await supabase
+    .from("device_tokens")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) throw error;
+}

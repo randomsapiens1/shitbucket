@@ -205,3 +205,171 @@ begin
   where id = v_invite.id;
 end;
 $$;
+
+-- ============================================
+-- WEARABLE DEVICE SYNC (Mi Band and other future wearables)
+-- ============================================
+
+create extension if not exists pgcrypto;
+
+-- 8. Paired external devices (band/watch apps) authorized to push workout sets
+create table if not exists public.device_tokens (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  token_hash text unique not null,
+  token_prefix text not null,
+  device_name text not null,
+  platform text,
+  created_at timestamptz default now(),
+  last_seen_at timestamptz,
+  revoked_at timestamptz
+);
+
+alter table public.device_tokens enable row level security;
+
+do $$ begin
+  drop policy if exists "Users can read own device tokens" on public.device_tokens;
+  drop policy if exists "Users can insert own device tokens" on public.device_tokens;
+  drop policy if exists "Users can update own device tokens" on public.device_tokens;
+  drop policy if exists "Users can delete own device tokens" on public.device_tokens;
+end $$;
+
+-- No select policy exposes token_hash for reading in bulk by design beyond the owner;
+-- token validation itself happens server-side via the service role, not this policy.
+create policy "Users can read own device tokens" on public.device_tokens for select using (auth.uid() = user_id);
+create policy "Users can insert own device tokens" on public.device_tokens for insert with check (auth.uid() = user_id);
+create policy "Users can update own device tokens" on public.device_tokens for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users can delete own device tokens" on public.device_tokens for delete using (auth.uid() = user_id);
+
+create index if not exists device_tokens_token_hash_idx on public.device_tokens(token_hash);
+create index if not exists device_tokens_user_id_idx on public.device_tokens(user_id);
+
+-- RPC: generate a device pairing token for the calling user. Only the hash is stored;
+-- the plaintext is returned once and cannot be recovered later.
+create or replace function create_device_token(p_device_name text, p_platform text default null)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_plaintext text;
+  v_hash text;
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+
+  if p_device_name is null or length(trim(p_device_name)) = 0 then
+    raise exception 'device_name is required';
+  end if;
+
+  v_plaintext := 'sbd_' || encode(gen_random_bytes(24), 'hex');
+  v_hash := encode(digest(v_plaintext, 'sha256'), 'hex');
+
+  insert into public.device_tokens (user_id, token_hash, token_prefix, device_name, platform)
+  values (auth.uid(), v_hash, left(v_plaintext, 12), trim(p_device_name), p_platform);
+
+  return v_plaintext;
+end;
+$$;
+
+-- RPC: atomically append a workout entry into the caller-resolved user's workout idea.
+-- p_user_id is trusted input from the caller (the service-role API route, after it has
+-- already validated a device token) rather than auth.uid(), since this is invoked by a
+-- headless device sync, not a logged-in browser session.
+create or replace function append_workout_entry(p_user_id uuid, p_date_key text, p_entry jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_idea_id uuid;
+  v_existing jsonb;
+  v_entry_id text;
+  v_duplicate boolean;
+begin
+  if p_date_key !~ '^\d{4}-\d{2}-\d{2}$' then
+    raise exception 'invalid date_key';
+  end if;
+
+  v_entry_id := p_entry ->> 'id';
+  if v_entry_id is null or length(v_entry_id) = 0 then
+    raise exception 'entry.id is required';
+  end if;
+
+  select id into v_idea_id
+  from public.ideas
+  where user_id = p_user_id and lower(topic) = 'workout'
+  limit 1;
+
+  if v_idea_id is null then
+    insert into public.ideas (user_id, title, topic, template_data)
+    values (p_user_id, 'Workout', 'workout', '{}'::jsonb)
+    returning id into v_idea_id;
+  end if;
+
+  select coalesce(template_data -> p_date_key, '[]'::jsonb) into v_existing
+  from public.ideas
+  where id = v_idea_id
+  for update;
+
+  v_duplicate := exists (
+    select 1 from jsonb_array_elements(v_existing) e where e ->> 'id' = v_entry_id
+  );
+
+  if v_duplicate then
+    return jsonb_build_object('ok', true, 'idea_id', v_idea_id, 'date_key', p_date_key, 'duplicate', true);
+  end if;
+
+  update public.ideas
+  set template_data = jsonb_set(
+    coalesce(template_data, '{}'::jsonb),
+    array[p_date_key],
+    v_existing || jsonb_build_array(p_entry),
+    true
+  )
+  where id = v_idea_id;
+
+  return jsonb_build_object('ok', true, 'idea_id', v_idea_id, 'date_key', p_date_key, 'duplicate', false);
+end;
+$$;
+
+-- CRITICAL SECURITY FIX: unlike the token-scoped RPCs above (which self-scope via
+-- auth.uid()), this function trusts an explicit p_user_id argument. Postgres grants
+-- EXECUTE on new functions to PUBLIC by default, which would let any authenticated (or
+-- anon) browser client call this directly with an arbitrary victim's user_id. Only the
+-- service-role API route (which has already validated a device token) may call it.
+revoke execute on function append_workout_entry(uuid, text, jsonb) from public;
+revoke execute on function append_workout_entry(uuid, text, jsonb) from anon;
+revoke execute on function append_workout_entry(uuid, text, jsonb) from authenticated;
+grant execute on function append_workout_entry(uuid, text, jsonb) to service_role;
+
+-- ── Push notifications (period reminders) ───────────────────────────────────
+-- One row per browser/device push subscription. Written via /api/push/subscribe
+-- (service role, after verifying the user's session); users can read/delete their own.
+create table if not exists public.push_subscriptions (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  endpoint    text not null unique,
+  p256dh      text not null,
+  auth        text not null,
+  timezone    text not null default 'UTC',
+  created_at  timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions(user_id);
+alter table public.push_subscriptions enable row level security;
+create policy "Users can read own push subscriptions" on public.push_subscriptions for select using (auth.uid() = user_id);
+create policy "Users can delete own push subscriptions" on public.push_subscriptions for delete using (auth.uid() = user_id);
+
+-- Which reminders went out, so a re-run of the hourly job never sends the same one twice.
+-- Server-only (no policies): written by the scheduled job with the service role.
+create table if not exists public.period_reminders_sent (
+  user_id      uuid not null references auth.users(id) on delete cascade,
+  target_date  date not null,
+  kind         text not null,
+  sent_at      timestamptz not null default now(),
+  primary key (user_id, target_date, kind)
+);
+alter table public.period_reminders_sent enable row level security;

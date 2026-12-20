@@ -1,9 +1,16 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import DevicesSection from "@/components/detail/DevicesSection";
 
-export default function SettingsView({ onBack, fontSize, setFontSize }) {
+export default function SettingsView({ onBack, fontSize, setFontSize, onLogout }) {
   const [user, setUser] = useState(null);
+  const [lateNight, setLateNight] = useState(false);
+
+  useEffect(() => {
+    const h = new Date().getHours();
+    setLateNight(h >= 0 && h < 6);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -12,7 +19,7 @@ export default function SettingsView({ onBack, fontSize, setFontSize }) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-bucket-bg text-bucket-text pb-24 relative max-w-xl mx-auto px-4 pt-8">
+    <div className="min-h-screen bg-bucket-bg text-bucket-text pb-24 relative max-w-xl mx-auto px-4" style={{ paddingTop: "calc(32px + env(safe-area-inset-top))" }}>
       {/* Header */}
       <div className="flex items-center gap-4 mb-10">
         <button
@@ -43,6 +50,8 @@ export default function SettingsView({ onBack, fontSize, setFontSize }) {
           </div>
         </section>
 
+        <DevicesSection />
+
         {/* Appearance Section */}
         <section>
           <h2 className="text-[calc((13/12)*var(--base-font-size))] font-bold text-bucket-text-dim uppercase tracking-widest mb-4">Appearance</h2>
@@ -69,6 +78,20 @@ export default function SettingsView({ onBack, fontSize, setFontSize }) {
             </div>
           </div>
         </section>
+
+        <button
+          onClick={onLogout}
+          className={`w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[calc((13/12)*var(--base-font-size))] font-semibold border border-black/10 transition-all shadow-hard-sm ${
+            lateNight ? "late-night-btn" : "bg-white text-black hover:bg-[#FF6A00]/15"
+          }`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          {lateNight ? "🚨 get out" : "sign out"}
+        </button>
 
         <p className="text-center text-[calc((11/12)*var(--base-font-size))] text-bucket-text-dim pt-8">
           shitbucket v1.0.0<br/>

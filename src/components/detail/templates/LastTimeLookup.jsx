@@ -21,7 +21,7 @@ export default function LastTimeLookup({ log }) {
           <button
             key={g}
             onClick={() => setPattern(p => (p === g ? null : g))}
-            className={`px-2.5 py-1 rounded-lg text-[9px] font-extrabold uppercase border-2 border-black transition-all ${
+            className={`px-2.5 py-1 rounded-lg text-[9px] font-semibold uppercase border border-black/10 transition-all ${
               pattern === g ? "bg-[#FF6A00] text-white" : "bg-white text-black"
             }`}
           >
@@ -40,19 +40,19 @@ export default function LastTimeLookup({ log }) {
         </p>
       ) : (
         <>
-          <p className="text-[calc((10/12)*var(--base-font-size))] font-extrabold uppercase tracking-[0.12em] text-black/40 mb-2">
+          <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.12em] text-black/40 mb-2">
             {label}
           </p>
           <div className="flex flex-col gap-2">
             {comparison.map((c, i) => (
-              <div key={i} className="bg-[#FFF8EE] border border-black/20 rounded-xl px-3 py-2.5">
+              <div key={i} className="bg-[#FFFFFF] border border-black/20 rounded-xl px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-extrabold text-black text-[calc((13/12)*var(--base-font-size))] capitalize truncate">
+                  <p className="font-semibold text-black text-[calc((13/12)*var(--base-font-size))] capitalize truncate">
                     {c.exercise}
                   </p>
                   {c.direction && (
                     <span
-                      className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-md shrink-0 ${
+                      className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-md shrink-0 ${
                         c.direction === "up"
                           ? "bg-[#FF6A00] text-white"
                           : c.direction === "down"

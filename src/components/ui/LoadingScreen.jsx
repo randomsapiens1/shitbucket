@@ -1,6 +1,6 @@
 export default function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-[#FFF8EE] flex flex-col items-center justify-center relative overflow-hidden">
+    <div className="min-h-screen bg-[#FFFFFF] flex flex-col items-center justify-center relative overflow-hidden">
       {/* Background Glow */}
       <div 
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] pointer-events-none opacity-10"
@@ -41,7 +41,7 @@ export default function LoadingScreen() {
               sessionStorage.clear();
               window.location.reload();
             }}
-            className="text-[10px] font-black uppercase text-[#FF6A00] border-2 border-[#FF6A00]/20 hover:border-[#FF6A00] rounded-full px-4 py-1.5 transition-all active:scale-95"
+            className="text-[10px] font-semibold uppercase text-[#FF6A00] border border-[#FF6A00]/20 hover:border-[#FF6A00] rounded-full px-4 py-1.5 transition-all active:scale-95"
           >
             Reset App Cache
           </button>

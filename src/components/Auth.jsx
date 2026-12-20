@@ -47,16 +47,16 @@ export default function Auth() {
     if (result.error) setError(result.error.message);
   }
 
-  const inputClass = `w-full bg-[#FFF8EE] border-2 border-black rounded-xl px-5 py-4 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/20 focus:border-[#FF6A00]`;
-  const labelClass = `text-[10px] font-black uppercase tracking-[0.2em] text-black/40 ml-1 mb-1.5 block`;
+  const inputClass = `w-full bg-[#FFFFFF] border border-black/10 rounded-xl px-5 py-4 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/20 focus:border-[#FF6A00]`;
+  const labelClass = `text-[10px] font-semibold uppercase tracking-[0.2em] text-black/40 ml-1 mb-1.5 block`;
 
   return (
-    <div className="min-h-screen bg-[#FFF8EE] flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-[#FFFFFF] flex flex-col items-center justify-center p-4">
       
       {/* Background Decorative Element */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none opacity-[0.03]">
-        <div className="absolute top-[-10%] left-[-10%] text-[40vw] font-black leading-none select-none">SHIT</div>
-        <div className="absolute bottom-[-10%] right-[-10%] text-[40vw] font-black leading-none select-none text-[#FF6A00]">BUCKET</div>
+        <div className="absolute top-[-10%] left-[-10%] text-[40vw] font-semibold leading-none select-none">SHIT</div>
+        <div className="absolute bottom-[-10%] right-[-10%] text-[40vw] font-semibold leading-none select-none text-[#FF6A00]">BUCKET</div>
       </div>
 
       <div className="w-full max-w-sm z-10">
@@ -71,14 +71,14 @@ export default function Auth() {
               className="relative w-20 h-20 object-contain animate-in fade-in zoom-in duration-500"
             />
           </div>
-          <h1 className="text-[calc((42/12)*var(--base-font-size))] font-black leading-[0.85] tracking-tighter uppercase text-black">
+          <h1 className="text-[calc((42/12)*var(--base-font-size))] font-semibold leading-[0.85] tracking-tighter uppercase text-black">
             Get / <br />
             <span className="text-[#FF6A00]">A Bucket</span>
           </h1>
         </div>
 
         {/* Auth Window */}
-        <div className="bg-white border-4 border-black shadow-hard-lg rounded-[2px] overflow-hidden">
+        <div className="bg-white border border-black/10 shadow-hard-lg rounded-[2px] overflow-hidden">
           
           {/* Title Bar */}
           <div className="bg-black text-white px-4 py-2 flex items-center justify-between">
@@ -87,7 +87,7 @@ export default function Auth() {
                 <div className="w-2 h-2 rounded-full bg-[#FF6A00]" />
                 <div className="w-2 h-2 rounded-full bg-white/20" />
               </div>
-              <span className="font-black text-[9px] uppercase tracking-widest">not_a_tax_form.exe</span>
+              <span className="font-semibold text-[9px] uppercase tracking-widest">not_a_tax_form.exe</span>
             </div>
             <div className="flex gap-1">
               <div className="w-2 h-2 bg-white/20" />
@@ -97,7 +97,7 @@ export default function Auth() {
 
           <div className="p-6 sm:p-8 space-y-5">
             {message && (
-              <div className="bg-[#CAFF00] border-2 border-black rounded-xl p-3 text-[calc((12/12)*var(--base-font-size))] font-black text-black text-center uppercase tracking-tight">
+              <div className="bg-[#CAFF00] border border-black/10 rounded-xl p-3 text-[calc((12/12)*var(--base-font-size))] font-semibold text-black text-center uppercase tracking-tight">
                 {message}
               </div>
             )}
@@ -158,19 +158,19 @@ export default function Auth() {
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="w-full mt-2 bg-black text-white rounded-xl py-4.5 font-black uppercase tracking-[0.2em] border-2 border-black shadow-hard-sm transition-all hover:bg-[#FF6A00] disabled:opacity-40 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none text-[calc((13/12)*var(--base-font-size))]"
+              className="w-full mt-2 bg-black text-white rounded-xl py-4.5 font-semibold uppercase tracking-[0.2em] border border-black/10 shadow-hard-sm transition-all hover:bg-[#FF6A00] disabled:opacity-40 text-[calc((13/12)*var(--base-font-size))]"
             >
               {loading ? "..." : isReset ? "Reset Access" : isSignUp ? "Create Identity" : "Authorize"}
             </button>
 
             {error && (
-              <p className="text-red-500 text-[calc((11/12)*var(--base-font-size))] font-black text-center uppercase tracking-tight bg-red-50 border border-red-200 p-2 rounded-lg">{error}</p>
+              <p className="text-red-500 text-[calc((11/12)*var(--base-font-size))] font-semibold text-center uppercase tracking-tight bg-red-50 border border-red-200 p-2 rounded-lg">{error}</p>
             )}
 
             {!isSignUp && (
               <button
                 onClick={() => { setIsReset(!isReset); setError(""); setMessage(""); }}
-                className="w-full text-center text-[calc((10/12)*var(--base-font-size))] font-black text-black/30 hover:text-black transition-colors uppercase tracking-widest"
+                className="w-full text-center text-[calc((10/12)*var(--base-font-size))] font-semibold text-black/30 hover:text-black transition-colors uppercase tracking-widest"
               >
                 {isReset ? "Return to Auth" : "Lost access / reset key?"}
               </button>
@@ -183,10 +183,10 @@ export default function Auth() {
           onClick={() => { setIsSignUp(!isSignUp); setIsReset(false); setError(""); setMessage(""); }}
           className="w-full text-center mt-8 group"
         >
-          <span className="text-black/30 font-black text-[calc((11/12)*var(--base-font-size))] uppercase tracking-widest group-hover:text-black transition-colors">
+          <span className="text-black/30 font-semibold text-[calc((11/12)*var(--base-font-size))] uppercase tracking-widest group-hover:text-black transition-colors">
             {isSignUp ? "Already identified?" : "New operative?"}
           </span>
-          <span className="block text-black font-black text-[calc((12/12)*var(--base-font-size))] uppercase tracking-[0.15em] group-hover:text-[#FF6A00] transition-colors">
+          <span className="block text-black font-semibold text-[calc((12/12)*var(--base-font-size))] uppercase tracking-[0.15em] group-hover:text-[#FF6A00] transition-colors">
             {isSignUp ? "Authenticate" : "Create Account"}
           </span>
         </button>

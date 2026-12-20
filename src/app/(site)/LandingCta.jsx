@@ -23,7 +23,7 @@ export default function LandingCta({ compact = false }) {
 
   if (compact) {
     return (
-      <Link href={href} className="text-[11px] font-black uppercase tracking-[0.15em] hover:text-[#FF6A00] transition-colors">
+      <Link href={href} className="text-[11px] font-semibold uppercase tracking-[0.15em] hover:text-[#FF6A00] transition-colors">
         {loggedIn ? "Open app →" : "Log in"}
       </Link>
     );
@@ -32,7 +32,7 @@ export default function LandingCta({ compact = false }) {
   return (
     <Link
       href={href}
-      className="inline-block bg-black text-white border-2 border-black rounded-xl px-7 py-4 font-black uppercase tracking-[0.15em] text-sm shadow-[4px_4px_0px_#FF6A00] transition-all hover:bg-[#FF6A00] hover:shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+      className="inline-block bg-black text-white border border-black/10 rounded-xl px-7 py-4 font-semibold uppercase tracking-[0.15em] text-sm transition-all hover:bg-[#FF6A00] hover:"
     >
       {loggedIn ? "Open your bucket →" : "Start dumping →"}
     </Link>

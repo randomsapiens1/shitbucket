@@ -81,10 +81,10 @@ function SortableTask({ t, onToggle, onRemove, onUpdate, isOthers, currentUserIn
 
         <button onClick={() => onToggle(t.id)} className="shrink-0 mt-1">
           <div
-            className="w-5 h-5 rounded-md border-2 border-black flex items-center justify-center transition-all"
+            className="w-5 h-5 rounded-md border border-black/10 flex items-center justify-center transition-all"
             style={{ background: t.done ? "#FF6A00" : "transparent" }}
           >
-            {t.done && <span className="text-black text-xs font-black">✓</span>}
+            {t.done && <span className="text-black text-xs font-semibold">✓</span>}
           </div>
         </button>
 
@@ -99,7 +99,7 @@ function SortableTask({ t, onToggle, onRemove, onUpdate, isOthers, currentUserIn
             <div className="mt-1 flex items-center gap-1 flex-wrap">
               <button 
                 onClick={() => onOpenEmbed(firstLink, linkTitle || getFriendlyName(firstLink))}
-                className="bg-black/5 hover:bg-black hover:text-white text-[9px] font-black uppercase px-2 py-1 rounded-lg transition-colors"
+                className="bg-black/5 hover:bg-black hover:text-white text-[9px] font-semibold uppercase px-2 py-1 rounded-lg transition-colors"
               >
                 {isVideo ? `${linkTitle || "Play Video"}` : `${getFriendlyName(firstLink)}`}
               </button>
@@ -108,14 +108,14 @@ function SortableTask({ t, onToggle, onRemove, onUpdate, isOthers, currentUserIn
                 className="bg-black/5 hover:bg-black hover:text-white p-1.5 rounded-lg transition-all"
                 title="Copy Link"
               >
-                {copied ? <span className="text-[9px] font-black uppercase px-1">✓</span> : <span className="text-xs">📋</span>}
+                {copied ? <span className="text-[9px] font-semibold uppercase px-1">✓</span> : <span className="text-xs">📋</span>}
               </button>
             </div>
           )}
         </div>
 
         {isOthers && (
-          <span className="text-[calc((9/12)*var(--base-font-size))] font-extrabold bg-black text-white px-1.5 py-0.5 rounded-md uppercase tracking-tight mr-1 mt-1 shrink-0">
+          <span className="text-[calc((9/12)*var(--base-font-size))] font-semibold bg-black text-white px-1.5 py-0.5 rounded-md uppercase tracking-tight mr-1 mt-1 shrink-0">
             {t.by}
           </span>
         )}
@@ -126,11 +126,11 @@ function SortableTask({ t, onToggle, onRemove, onUpdate, isOthers, currentUserIn
         <div className="ml-14 mt-2 mr-2">
           <button
             onClick={() => onOpenEmbed(firstLink, linkTitle || t.text.slice(0, 30) + "...")}
-            className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-black shadow-hard-sm hover:shadow-hard transition-all active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"
+            className="relative w-full aspect-video rounded-xl overflow-hidden border border-black/10 shadow-hard-sm hover:shadow-hard transition-all"
           >
             <img src={thumb} alt={t.text} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-               <div className="bg-white/80 backdrop-blur-sm rounded-full w-8 h-8 flex items-center justify-center border-2 border-black">
+               <div className="bg-white/80 backdrop-blur-sm rounded-full w-8 h-8 flex items-center justify-center border border-black/10">
                  <span className="text-black text-xs ml-0.5">▶</span>
                </div>
             </div>
@@ -216,7 +216,7 @@ export default function TasksSection({ tasks, newTask, setNewTask, onAdd, onTogg
 
       <div className="flex gap-2 items-start mt-3">
         <AutoResizeTextarea
-          className="flex-1 bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-xl px-3 py-2.5 text-black font-bold text-[calc((13/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30 resize-none"
+          className="flex-1 bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-3 py-2.5 text-black font-bold text-[calc((13/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30 resize-none"
           placeholder="add a task..."
           value={newTask}
           onChange={(e) => setNewTask(e.target.value)}
@@ -230,7 +230,7 @@ export default function TasksSection({ tasks, newTask, setNewTask, onAdd, onTogg
         {newTask.trim() && (
           <button
             onClick={onAdd}
-            className="bg-black text-white border-2 border-black rounded-xl px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-extrabold shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px] hover:bg-[#FF6A00] hover:text-white shrink-0"
+            className="bg-black text-white border border-black/10 rounded-xl px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-semibold shadow-hard-sm transition-all hover:bg-[#FF6A00] hover:text-white shrink-0"
           >
             add
           </button>

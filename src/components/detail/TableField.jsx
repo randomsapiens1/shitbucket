@@ -57,7 +57,7 @@ export default function TableField({ value, onUpdate }) {
               <th key={i} className="p-1 min-w-[80px]">
                 <div className="flex flex-col gap-1">
                   <input
-                    className="w-full bg-black text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded outline-none text-center"
+                    className="w-full bg-black text-white text-[10px] font-semibold uppercase tracking-widest px-2 py-1 rounded outline-none text-center"
                     value={h}
                     onChange={(e) => setHeader(i, e.target.value)}
                   />
@@ -74,7 +74,7 @@ export default function TableField({ value, onUpdate }) {
               {row.map((cell, ci) => (
                 <td key={ci} className="p-1">
                   <input
-                    className="w-full bg-[#FFF8EE] border-2 border-black/10 focus:border-black rounded-lg px-2 py-1.5 text-xs font-bold text-black outline-none transition"
+                    className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-lg px-2 py-1.5 text-xs font-bold text-black outline-none transition"
                     value={cell}
                     onChange={(e) => setCell(ri, ci, e.target.value)}
                   />
@@ -90,13 +90,13 @@ export default function TableField({ value, onUpdate }) {
       <div className="flex gap-2 mt-2">
         <button
           onClick={addRow}
-          className="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 border-2 border-black rounded-lg hover:bg-black hover:text-white transition-all"
+          className="text-[10px] font-semibold uppercase tracking-widest px-3 py-1.5 border border-black/10 rounded-lg hover:bg-black hover:text-white transition-all"
         >
           + row
         </button>
         <button
           onClick={addCol}
-          className="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 border-2 border-black rounded-lg hover:bg-black hover:text-white transition-all"
+          className="text-[10px] font-semibold uppercase tracking-widest px-3 py-1.5 border border-black/10 rounded-lg hover:bg-black hover:text-white transition-all"
         >
           + col
         </button>

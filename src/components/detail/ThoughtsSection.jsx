@@ -65,7 +65,7 @@ function SortableThought({ t, onRemove, onUpdate, isOthers, currentUserInitials,
     <div
       ref={setNodeRef}
       style={style}
-      className="bg-[#FFF8EE] border border-black/20 rounded-xl px-4 py-3 mb-2 relative group focus-within:border-black transition-colors"
+      className="bg-[#FFFFFF] border border-black/20 rounded-xl px-4 py-3 mb-2 relative group focus-within:border-black/30 transition-colors"
     >
       <div className="flex items-start gap-2">
         {/* Drag Handle */}
@@ -92,16 +92,16 @@ function SortableThought({ t, onRemove, onUpdate, isOthers, currentUserInitials,
             <div className="mt-1 mb-2 flex items-center gap-1 flex-wrap">
               <button 
                 onClick={() => onOpenEmbed(firstLink, linkTitle || getFriendlyName(firstLink))}
-                className="bg-black/5 hover:bg-black hover:text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-md transition-colors"
+                className="bg-black/5 hover:bg-black hover:text-white text-[9px] font-semibold uppercase px-2 py-0.5 rounded-md transition-colors"
               >
                 {isVideo ? `${linkTitle || "Play Video"}` : `${getFriendlyName(firstLink)}`}
               </button>
               <button 
                 onClick={handleCopy}
-                className="bg-black/5 hover:bg-black hover:text-white text-[9px] font-black uppercase px-2 py-1 rounded-lg transition-all"
+                className="bg-black/5 hover:bg-black hover:text-white text-[9px] font-semibold uppercase px-2 py-1 rounded-lg transition-all"
                 title="Copy Link"
               >
-                {copied ? <span className="text-[9px] font-black uppercase px-1">✓</span> : <span className="text-xs">📋</span>}
+                {copied ? <span className="text-[9px] font-semibold uppercase px-1">✓</span> : <span className="text-xs">📋</span>}
               </button>
             </div>
           )}
@@ -110,11 +110,11 @@ function SortableThought({ t, onRemove, onUpdate, isOthers, currentUserInitials,
             <div className="mt-2 mb-4">
               <button
                 onClick={() => onOpenEmbed(firstLink, linkTitle || t.text.slice(0, 30) + "...")}
-                className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-black shadow-hard-sm hover:shadow-hard transition-all active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"
+                className="relative w-full aspect-video rounded-xl overflow-hidden border border-black/10 shadow-hard-sm hover:shadow-hard transition-all"
               >
                 <img src={thumb} alt={t.text} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-                   <div className="bg-white/80 backdrop-blur-sm rounded-full w-8 h-8 flex items-center justify-center border-2 border-black">
+                   <div className="bg-white/80 backdrop-blur-sm rounded-full w-8 h-8 flex items-center justify-center border border-black/10">
                      <span className="text-black text-xs ml-0.5">▶</span>
                    </div>
                 </div>
@@ -126,7 +126,7 @@ function SortableThought({ t, onRemove, onUpdate, isOthers, currentUserInitials,
             <div className="flex items-center gap-2">
               <span className="text-[calc((10/12)*var(--base-font-size))] font-bold text-black/40">{timeAgo(t.ts)}</span>
               {isOthers && (
-                <span className="text-[calc((9/12)*var(--base-font-size))] font-extrabold bg-black text-white px-1.5 py-0.5 rounded-md uppercase tracking-tight">
+                <span className="text-[calc((9/12)*var(--base-font-size))] font-semibold bg-black text-white px-1.5 py-0.5 rounded-md uppercase tracking-tight">
                   {t.by}
                 </span>
               )}
@@ -209,7 +209,7 @@ export default function ThoughtsSection({ thoughts, newThought, setNewThought, o
 
 
       <textarea
-        className="w-full bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-xl px-4 py-3 text-black text-[calc((13/12)*var(--base-font-size))] font-bold outline-none resize-none mt-2 transition placeholder:text-black/30"
+        className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-4 py-3 text-black text-[calc((13/12)*var(--base-font-size))] font-bold outline-none resize-none mt-2 transition placeholder:text-black/30"
         placeholder="add a thought..."
         value={newThought}
         onChange={(e) => setNewThought(e.target.value)}
@@ -218,7 +218,7 @@ export default function ThoughtsSection({ thoughts, newThought, setNewThought, o
       {newThought.trim() && (
         <button
           onClick={onAdd}
-          className="mt-2 bg-black text-white border-2 border-black rounded-xl px-4 py-2 text-[calc((12/12)*var(--base-font-size))] font-extrabold shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px] hover:bg-[#FF6A00] hover:text-white"
+          className="mt-2 bg-black text-white border border-black/10 rounded-xl px-4 py-2 text-[calc((12/12)*var(--base-font-size))] font-semibold shadow-hard-sm transition-all hover:bg-[#FF6A00] hover:text-white"
         >
           add
         </button>

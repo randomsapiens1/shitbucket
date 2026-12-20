@@ -72,7 +72,7 @@ function InviteContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFF8EE] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center">
         <div className="text-5xl">🪣</div>
       </div>
     );
@@ -80,12 +80,12 @@ function InviteContent() {
 
   if (!token || !invite) {
     return (
-      <div className="min-h-screen bg-[#FFF8EE] flex flex-col items-center justify-center gap-4 px-4">
+      <div className="min-h-screen bg-[#FFFFFF] flex flex-col items-center justify-center gap-4 px-4">
         <div className="text-4xl">🪣</div>
         <p className="font-bold text-black/40 text-[calc((14/12)*var(--base-font-size))] text-center">
           this invite doesn&apos;t exist or has already been used.
         </p>
-        <a href="/app" className="text-[#FF6A00] font-extrabold text-[calc((13/12)*var(--base-font-size))] underline">
+        <a href="/app" className="text-[#FF6A00] font-semibold text-[calc((13/12)*var(--base-font-size))] underline">
           go to shitbucket
         </a>
       </div>
@@ -93,23 +93,23 @@ function InviteContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFF8EE] flex flex-col items-center justify-center px-5">
+    <div className="min-h-screen bg-[#FFFFFF] flex flex-col items-center justify-center px-5">
       <div className="w-full max-w-sm">
 
         {/* Branding */}
         <div className="flex items-center gap-2 mb-6 justify-center">
           <img src="/logo-shitBucket-day.png" alt="ShitBucket" className="w-7 h-7 object-contain" />
-          <span className="font-extrabold text-[calc((16/12)*var(--base-font-size))] text-black" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <span className="font-semibold text-[calc((16/12)*var(--base-font-size))] text-black" style={{ fontFamily: "'Inter', sans-serif" }}>
             ShitBucket
           </span>
         </div>
 
         {/* Invite card */}
-        <div className="bg-white border-2 border-black rounded-3xl shadow-hard p-5 mb-5">
-          <p className="text-[calc((10/12)*var(--base-font-size))] font-extrabold uppercase tracking-[0.15em] text-black/40 mb-1">
+        <div className="bg-white border border-black/10 rounded-2xl shadow-hard p-5 mb-5">
+          <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.15em] text-black/40 mb-1">
             you&apos;re invited to collaborate
           </p>
-          <h1 className="text-[calc((22/12)*var(--base-font-size))] font-extrabold text-black leading-snug mb-3">
+          <h1 className="text-[calc((22/12)*var(--base-font-size))] font-semibold text-black leading-snug mb-3">
             {invite.idea_title}
           </h1>
           <p className="text-[calc((12/12)*var(--base-font-size))] font-bold text-black/50">
@@ -123,7 +123,7 @@ function InviteContent() {
             <button
               onClick={() => joinBucket()}
               disabled={joining}
-              className="w-full rounded-2xl py-3.5 text-[calc((14/12)*var(--base-font-size))] font-extrabold border-2 border-black shadow-hard-sm transition-all disabled:opacity-40 active:shadow-none active:translate-x-[3px] active:translate-y-[3px] bg-[#FF6A00] text-white"
+              className="w-full rounded-2xl py-3.5 text-[calc((14/12)*var(--base-font-size))] font-semibold border border-black/10 shadow-hard-sm transition-all disabled:opacity-40 bg-[#FF6A00] text-white"
             >
               {joining ? "joining..." : "👥 join this bucket"}
             </button>
@@ -133,7 +133,7 @@ function InviteContent() {
           </div>
         ) : (
           /* Auth form (not logged in) */
-          <div className="bg-white border-2 border-black rounded-3xl shadow-hard p-5 flex flex-col gap-3">
+          <div className="bg-white border border-black/10 rounded-2xl shadow-hard p-5 flex flex-col gap-3">
             <p className="text-[calc((12/12)*var(--base-font-size))] font-bold text-black/40 text-center mb-1">
               {isSignUp ? "create an account to join" : "log in to join"}
             </p>
@@ -142,7 +142,7 @@ function InviteContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="email"
-              className="w-full bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-2xl px-4 py-3 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
+              className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-2xl px-4 py-3 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
             />
             <input
               type="password"
@@ -150,12 +150,12 @@ function InviteContent() {
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAuth()}
               placeholder="password"
-              className="w-full bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-2xl px-4 py-3 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
+              className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-2xl px-4 py-3 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
             />
             <button
               onClick={handleAuth}
               disabled={joining}
-              className="w-full mt-1 rounded-2xl py-3.5 text-[calc((14/12)*var(--base-font-size))] font-extrabold border-2 border-black shadow-hard-sm transition-all disabled:opacity-40 active:shadow-none active:translate-x-[3px] active:translate-y-[3px] bg-black text-white hover:bg-[#FF6A00]"
+              className="w-full mt-1 rounded-2xl py-3.5 text-[calc((14/12)*var(--base-font-size))] font-semibold border border-black/10 shadow-hard-sm transition-all disabled:opacity-40 bg-black text-white hover:bg-[#FF6A00]"
             >
               {joining ? "..." : isSignUp ? "create account & join" : "log in & join"}
             </button>
@@ -178,7 +178,7 @@ function InviteContent() {
 export default function InvitePage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-[#FFF8EE] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center">
         <div className="text-5xl">🪣</div>
       </div>
     }>

@@ -8,7 +8,8 @@ const FORMAT_RULES =
 
 const CYCLE_NOTE =
   `\n\nSome log lines are tagged with an estimated menstrual cycle phase, e.g. "[follicular, day 7]" ` +
-  `(phases: menstrual, follicular, ovulation, luteal). If the data shows a real pattern, add one section ` +
+  `(phases: menstrual, follicular, ovulation, luteal). Period days may also carry the logged flow and ` +
+  `symptoms, e.g. "[menstrual, day 2, heavy flow, cramps]". If the data shows a real pattern, add one section ` +
   `**Cycle & Strength** noting which phase(s) my numbers look strongest or weakest in. Only include this section ` +
   `if the tags are actually present and a pattern is visible — don't force one, and don't give medical advice.`;
 

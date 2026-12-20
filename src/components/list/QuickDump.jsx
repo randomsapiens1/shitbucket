@@ -100,11 +100,11 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
 
   return (
     <div className="relative px-4 pt-5" ref={containerRef}>
-      <div className="rounded-3xl bg-white border-2 border-black shadow-hard sm:p-5 p-4">
+      <div className="rounded-2xl bg-white border border-black/10 shadow-hard sm:p-5 p-4">
 
         {/* Header row */}
         <div className="flex justify-between items-baseline mb-3">
-          <h2 className="text-[calc((15/12)*var(--base-font-size))] font-extrabold text-black">what are you thinking?</h2>
+          <h2 className="text-[calc((15/12)*var(--base-font-size))] font-semibold text-black">what are you thinking?</h2>
           <span className="text-[calc((11/12)*var(--base-font-size))] font-bold text-black/40">{charCount}/500</span>
         </div>
 
@@ -147,7 +147,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
                 }
               }
             }}
-            className="w-full rounded-2xl border-2 border-black bg-[#FFF8EE] px-4 py-4 text-black font-bold resize-none outline-none placeholder:text-black/30 text-[calc((15/12)*var(--base-font-size))] leading-relaxed focus:border-black transition"
+            className="w-full rounded-2xl border border-black/10 bg-[#FFFFFF] px-4 py-4 text-black font-bold resize-none outline-none placeholder:text-black/30 text-[calc((15/12)*var(--base-font-size))] leading-relaxed focus:border-black/30 transition"
           />
           <button
             type="button"
@@ -164,13 +164,13 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
 
         {/* Topic Selection */}
         <div className="mt-4">
-          <p className="text-[calc((10/12)*var(--base-font-size))] font-extrabold uppercase tracking-[0.12em] text-black/40 mb-2">Topic</p>
+          <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.12em] text-black/40 mb-2">Topic</p>
           <div className="flex gap-2 mb-2 overflow-x-auto pb-1 no-scrollbar">
             {["General", "games", ...allTopics.filter(t => t !== "General" && t !== "games")].slice(0, 4).map(t => (
               <button
                 key={t}
                 onClick={() => { setTopic(t); setIsNewTopic(false); }}
-                className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-extrabold border-2 border-black whitespace-nowrap"
+                className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-semibold border border-black/10 whitespace-nowrap"
                 style={{
                   background: !isNewTopic && topic === t ? "#FF6A00" : "#fff",
                   color:      !isNewTopic && topic === t ? "#fff" : "#000",
@@ -181,7 +181,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
             ))}
             <button
               onClick={() => setIsNewTopic(true)}
-              className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-extrabold border-2 border-black whitespace-nowrap"
+              className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-semibold border border-black/10 whitespace-nowrap"
               style={{
                 background: isNewTopic ? "#FF6A00" : "#fff",
                 color:      isNewTopic ? "#fff" : "#000",
@@ -192,7 +192,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
           </div>
           {isNewTopic && (
             <input
-              className="w-full bg-[#FFF8EE] border-2 border-black rounded-xl px-4 py-2 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 mb-2 focus:bg-white transition"
+              className="w-full bg-[#FFFFFF] border border-black/10 rounded-xl px-4 py-2 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 mb-2 focus:bg-white transition"
               placeholder="name your topic..."
               value={newTopic}
               onChange={(e) => setNewTopic(e.target.value)}
@@ -203,13 +203,13 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
 
         {/* Expiry */}
         <div className="mt-4">
-          <p className="text-[calc((10/12)*var(--base-font-size))] font-extrabold uppercase tracking-[0.12em] text-black/40 mb-2">expires</p>
+          <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.12em] text-black/40 mb-2">expires</p>
           <div className="flex gap-2 flex-wrap">
             {EXPIRY_OPTIONS.map(opt => (
               <button
                 key={opt.value}
                 onClick={() => setExpiry(opt.value)}
-                className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-extrabold border-2 border-black transition-all shadow-hard-sm active:shadow-none active:translate-x-[3px] active:translate-y-[3px]"
+                className="px-3 py-1.5 rounded-xl text-[calc((11/12)*var(--base-font-size))] font-semibold border border-black/10 transition-all shadow-hard-sm"
                 style={{
                   background: expiry === opt.value ? "#000" : "#fff",
                   color:      expiry === opt.value ? "#fff" : "#000",
@@ -228,7 +228,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
               {tags.map(t => (
                 <span
                   key={t}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[calc((11/12)*var(--base-font-size))] font-extrabold bg-black text-white border-2 border-black break-all"
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[calc((11/12)*var(--base-font-size))] font-semibold bg-black text-white border border-black/10 break-all"
                 >
                   {t}
                   <button onClick={() => setTags(tags.filter(x => x !== t))} className="opacity-60 hover:opacity-100 ml-0.5">×</button>
@@ -239,7 +239,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
 
           <div className="relative">
             <input
-              className="w-full bg-[#FFF8EE] border-2 border-black rounded-xl px-4 py-2.5 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 focus:bg-white transition"
+              className="w-full bg-[#FFFFFF] border border-black/10 rounded-xl px-4 py-2.5 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 focus:bg-white transition"
               placeholder="+ add tag (press Enter)"
               value={tagInput}
               onFocus={() => setShowSuggestions(true)}
@@ -248,7 +248,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
             />
 
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute bottom-full left-0 mb-2 w-full bg-white border-2 border-black rounded-xl py-1 z-50 shadow-hard">
+              <div className="absolute bottom-full left-0 mb-2 w-full bg-white border border-black/10 rounded-xl py-1 z-50 shadow-hard">
                 {suggestions.map(s => (
                   <button
                     key={s}
@@ -266,7 +266,7 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
         {/* Dump button */}
         <button
           onClick={handleDump}
-          className="mt-5 w-full flex items-center justify-center gap-2 rounded-2xl bg-black text-white px-6 py-3.5 font-extrabold text-[calc((14/12)*var(--base-font-size))] border-2 border-black shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px] hover:bg-[#FF6A00] hover:text-white"
+          className="mt-5 w-full flex items-center justify-center gap-2 rounded-2xl bg-black text-white px-6 py-3.5 font-semibold text-[calc((14/12)*var(--base-font-size))] border border-black/10 shadow-hard-sm transition-all hover:bg-[#FF6A00] hover:text-white"
         >
           dump it
         </button>

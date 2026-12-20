@@ -18,12 +18,14 @@
     "@openrouter/ai-sdk-provider": "^3.0.0",
     "@supabase/supabase-js": "^2.45.0",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/schedules": "^0.1.0",
     "@vercel/speed-insights": "^2.0.0",
     "ai": "^7.0.64",
     "next": "^16.2.6",
     "posthog-js": "^1.378.1",
     "react": "^18.3.0",
-    "react-dom": "^18.3.0"
+    "react-dom": "^18.3.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.27.0",

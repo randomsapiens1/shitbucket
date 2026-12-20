@@ -3,13 +3,41 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchIdeas, createIdea, updateIdea as dbUpdateIdea, deleteIdea as dbDeleteIdea } from "@/lib/db";
 import { genId, isVideoLink, fetchYoutubeTitle, getFriendlyName } from "@/lib/utils";
-import { isSingletonTopic, TOPIC_TEMPLATE_KEYS } from "@/lib/topicTemplates";
+import { isSingletonTopic, TOPIC_TEMPLATE_KEYS, permanentTitle } from "@/lib/topicTemplates";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import ListView from "@/components/list/ListView";
 import DetailView from "@/components/detail/DetailView";
 import SettingsView from "@/components/detail/SettingsView";
+import PeriodView from "@/components/period/PeriodView";
+import HamburgerMenu from "@/components/ui/HamburgerMenu";
 import { arrayMove } from "@dnd-kit/sortable";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+
+// Merges an incoming template_data into local state per date-key, deduping entries by
+// id. Local wins on id conflicts (assumed more recent, e.g. an in-progress edit);
+// remote-only entries - such as a paired device writing a set straight to Postgres -
+// are folded in rather than dropped on the next local save.
+function mergeTemplateData(local, remote) {
+  const localData = local || {};
+  const remoteData = remote || {};
+  const merged = { ...localData };
+
+  for (const key of Object.keys(remoteData)) {
+    const remoteVal = remoteData[key];
+    const localVal = localData[key];
+
+    if (!Array.isArray(remoteVal) || !Array.isArray(localVal)) {
+      if (merged[key] === undefined) merged[key] = remoteVal;
+      continue;
+    }
+
+    const localIds = new Set(localVal.map(e => e.id));
+    const additions = remoteVal.filter(e => !localIds.has(e.id));
+    merged[key] = additions.length > 0 ? [...localVal, ...additions] : localVal;
+  }
+
+  return merged;
+}
 
 export default function Bucket({ onLogout, userId }) {
   const searchParams = useSearchParams();
@@ -25,7 +53,11 @@ export default function Bucket({ onLogout, userId }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy,      setSortBy]      = useState("newest");
   const [fontSize,    setFontSize]    = useState(12);
+  const [menuOpen,    setMenuOpen]    = useState(false);
   const sessionStart = useRef(Date.now());
+  // Per-idea JSON of the template_data this tab last wrote, so this tab's own realtime
+  // echo can be recognized and skipped instead of round-tripped through merge logic.
+  const lastWrittenTemplateData = useRef({});
 
   // 1. Initial Load (SWR)
   useEffect(() => {
@@ -102,7 +134,9 @@ export default function Bucket({ onLogout, userId }) {
     }
   }, [view, activeId, pathname, router, searchParams]);
 
-  // Realtime sync for shared ideas
+  // Realtime sync for shared ideas, and for this account's own rows (e.g. a paired
+  // wearable device posting a set straight to the DB via the API while this tab is
+  // open - without this, the next local edit would overwrite it with stale state).
   useEffect(() => {
     if (!userId) return;
 
@@ -112,9 +146,21 @@ export default function Bucket({ onLogout, userId }) {
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "ideas" },
         (payload) => {
-          if (payload.new && payload.new.user_id !== userId) {
+          if (!payload.new) return;
+
+          if (payload.new.user_id !== userId) {
             setIdeas(prev => prev.map(i => i.id === payload.new.id ? payload.new : i));
+            return;
           }
+
+          // Skip this tab's own echo of a write it just made
+          const incomingJson = JSON.stringify(payload.new.template_data || {});
+          if (lastWrittenTemplateData.current[payload.new.id] === incomingJson) return;
+
+          setIdeas(prev => prev.map(i => {
+            if (i.id !== payload.new.id) return i;
+            return { ...i, ...payload.new, template_data: mergeTemplateData(i.template_data, payload.new.template_data) };
+          }));
         }
       )
       .subscribe();
@@ -150,7 +196,7 @@ export default function Bucket({ onLogout, userId }) {
     for (const topic of missing) {
       try {
         const newIdea = await createIdea({
-          title: topic.charAt(0).toUpperCase() + topic.slice(1),
+          title: permanentTitle(topic),
           topic,
           expires_at: null,
         });
@@ -161,12 +207,17 @@ export default function Bucket({ onLogout, userId }) {
     }
   }
 
-  const activeIdea = ideas.find(i => i.id === activeId);
+  const activeIdea  = ideas.find(i => i.id === activeId);
+  const findTopic   = (topic) => ideas.find(i => (i.topic || "").toLowerCase() === topic);
+  const workoutIdea = findTopic("workout");
+  const gamesIdea   = findTopic("gamelog");
+  // The dump ground is everything except the permanent tabs (workout, games), which live in the nav.
+  const dumps       = useMemo(() => ideas.filter(i => !isSingletonTopic(i.topic)), [ideas]);
   const allTags    = [...new Set(ideas.flatMap(i => i.tags || []))];
   const allTopics  = [...new Set(ideas.map(i => i.topic || "General"))];
 
   const filtered = useMemo(() => {
-    return ideas
+    return dumps
       .filter(i => !filterTag || (i.tags || []).includes(filterTag))
       .filter(i => {
         if (!searchQuery.trim()) return true;
@@ -186,7 +237,7 @@ export default function Bucket({ onLogout, userId }) {
         if (sortBy === "alpha") return a.title.localeCompare(b.title);
         return 0;
       });
-  }, [ideas, filterTag, searchQuery, sortBy]);
+  }, [dumps, filterTag, searchQuery, sortBy]);
 
   const handleDump = useCallback(async (content, tags = [], expiresAt = null, topic = "General") => {
     // Singleton topics (e.g. "workout") are a single ongoing tab per person -
@@ -333,6 +384,10 @@ export default function Bucket({ onLogout, userId }) {
         template_data: updated.template_data,
       };
 
+      // Recorded before the write goes out so this write's own realtime echo can be
+      // recognized and skipped instead of round-tripped through the merge logic.
+      lastWrittenTemplateData.current[id] = JSON.stringify(updated.template_data || {});
+
       dbUpdateIdea(id, payload).catch(e => {
         console.error("Failed to update:", e);
         // We don't alert on every keystroke failure, but maybe we should revert on catastrophic failure
@@ -375,8 +430,11 @@ export default function Bucket({ onLogout, userId }) {
     handleUpdateIdea(id, (i) => { i.pinned = pinned; });
   }, [handleUpdateIdea]);
 
-  const handleReorderIdeas = useCallback((oldIndex, newIndex) => {
+  const handleReorderIdeas = useCallback((activeIdeaId, overIdeaId) => {
     setIdeas(prev => {
+      const oldIndex = prev.findIndex(i => i.id === activeIdeaId);
+      const newIndex = prev.findIndex(i => i.id === overIdeaId);
+      if (oldIndex < 0 || newIndex < 0) return prev;
       const newIdeas = arrayMove(prev, oldIndex, newIndex);
       // When reordering, we switch to manual sort implicitly or just maintain this order.
       // For persistence, we might need a 'position' column in the DB, but for now 
@@ -391,12 +449,68 @@ export default function Bucket({ onLogout, userId }) {
     onLogout();
   }, [onLogout]);
 
+  // Which nav section the current screen belongs to
+  const currentSection =
+    view === "period" ? "period" :
+    view === "detail" && activeIdea && activeIdea.id === workoutIdea?.id ? "workout" :
+    view === "detail" && activeIdea && activeIdea.id === gamesIdea?.id ? "games" :
+    view === "list" || view === "detail" ? "dump" : null;
+
+  // Tags across the dump ground, most used first, for the menu's expandable row
+  const dumpTags = useMemo(() => {
+    const counts = new Map();
+    dumps.forEach(i => (i.tags || []).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag, count]) => ({ tag, count }));
+  }, [dumps]);
+
+  const handleNavigate = useCallback((section, opts = {}) => {
+    if (section === "dump") { setView("list"); setActiveId(null); setFilterTag(opts.tag || null); setSearchQuery(""); }
+    else if (section === "period") { setView("period"); setActiveId(null); }
+    else {
+      const target = section === "workout" ? workoutIdea : section === "games" ? gamesIdea : null;
+      if (target) { setActiveId(target.id); setView("detail"); }
+    }
+    window.scrollTo(0, 0);
+  }, [workoutIdea, gamesIdea]);
+
   if (loading) return <LoadingScreen />;
+
+  const openMenu = () => setMenuOpen(true);
+  const menu = (
+    <HamburgerMenu
+      open={menuOpen}
+      onClose={() => setMenuOpen(false)}
+      current={currentSection}
+      onNavigate={handleNavigate}
+      onOpenSettings={() => { setView("settings"); setActiveId(null); }}
+      gamesIdea={gamesIdea}
+      dumpCount={dumps.length}
+      dumpTags={dumpTags}
+    />
+  );
+
+  return (
+    <>
+      {menu}
+      {renderView()}
+    </>
+  );
+
+  function renderView() {
+  if (view === "period") {
+    return (
+      <PeriodView
+        workoutIdea={workoutIdea}
+        onUpdate={(fn) => workoutIdea && handleUpdateIdea(workoutIdea.id, fn)}
+        onOpenMenu={openMenu}
+      />
+    );
+  }
 
   if (view === "list") {
     return (
       <ListView
-        ideas={ideas}
+        ideas={dumps}
         filtered={filtered}
         allTags={allTags}
         allTopics={allTopics}
@@ -406,11 +520,8 @@ export default function Bucket({ onLogout, userId }) {
         setSearchQuery={setSearchQuery}
         sortBy={sortBy}
         setSortBy={setSortBy}
-        fontSize={fontSize}
-        setFontSize={setFontSize}
         onDump={handleDump}
         onSelectIdea={handleSelectIdea}
-        onLogout={handleLogoutWithAuth}
         onUpdateIdea={handleUpdateIdea}
         onPinIdea={handlePinIdea}
         onReorderIdeas={handleReorderIdeas}
@@ -418,6 +529,7 @@ export default function Bucket({ onLogout, userId }) {
         userId={userId}
         error={error}
         onRetry={loadIdeas}
+        onOpenMenu={openMenu}
       />
     );
   }
@@ -428,6 +540,7 @@ export default function Bucket({ onLogout, userId }) {
         fontSize={fontSize}
         setFontSize={setFontSize}
         onBack={() => setView("list")}
+        onLogout={handleLogoutWithAuth}
       />
     );
   }
@@ -441,9 +554,12 @@ export default function Bucket({ onLogout, userId }) {
         onUpdate={(fn) => handleUpdateIdea(activeId, fn)}
         onDelete={() => handleDeleteIdea(activeId)}
         userId={userId}
+        onOpenNav={openMenu}
+        onNavigate={handleNavigate}
       />
     );
   }
 
   return null;
+  }
 }

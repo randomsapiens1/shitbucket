@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/cron/period-reminders/route.js": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "period-reminders": {
+      "schedule": "0 * * * *",
+      "function": "api/cron/period-reminders"
+    }
+  }
+}

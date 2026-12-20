@@ -5,7 +5,7 @@
 @layer base {
   :root {
     color-scheme: light;
-    --bg:           #FFF8EE;
+    --bg:           #FFFFFF;
     --card:         #FFFFFF;
     --border:       rgba(18, 18, 18, 0.12);
     --border-hover: rgba(18, 18, 18, 0.25);
@@ -24,10 +24,10 @@
   }
 }
 
-/* Hard shadow utilities - softened slightly */
-.shadow-hard    { box-shadow: 3px 3px 0px #121212; }
-.shadow-hard-sm { box-shadow: 2px 2px 0px #121212; }
-.shadow-hard-lg { box-shadow: 5px 5px 0px #121212; }
+/* Soft elevation (names kept from the old hard-shadow style) */
+.shadow-hard    { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04); }
+.shadow-hard-sm { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+.shadow-hard-lg { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04); }
 
 html {
   font-size: 12px; /* Lock layout scale to 12px as requested */
@@ -94,3 +94,8 @@ input, textarea, button {
   font-weight: 700;
   border-color: transparent !important;
 }
+
+/* Hide number-input spinner arrows */
+.no-spin { -moz-appearance: textfield; appearance: textfield; }
+.no-spin::-webkit-outer-spin-button,
+.no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

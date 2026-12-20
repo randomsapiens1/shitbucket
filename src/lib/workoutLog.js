@@ -114,14 +114,15 @@ export function getKnownExercises(log) {
   return Array.from(seen.values());
 }
 
-// Flatten a log into "date [phase, day N]: exercise sets" lines for an AI prompt.
-// Phase tag is only added when `cycle` has data, so the model can correlate performance with cycle phase.
-export function formatLogForPrompt(log, dateKeys, cycle) {
+// Flatten a log into "date [phase tag]: exercise sets" lines for an AI prompt.
+// `phaseTagFor(key)` returns e.g. "luteal, day 21, cramps" (or null), so the model can
+// correlate performance with cycle phase and period symptoms logged in the Period tab.
+export function formatLogForPrompt(log, dateKeys, phaseTagFor) {
   return dateKeys
     .filter(key => log[key] && log[key].length > 0)
     .map(key => {
-      const phase = cycle ? getPhaseForDate(cycle, key) : null;
-      const phaseTag = phase ? ` [${phase.phase}, day ${phase.cycleDay}]` : "";
+      const tag = phaseTagFor ? phaseTagFor(key) : null;
+      const phaseTag = tag ? ` [${tag}]` : "";
       const line = log[key]
         .map(e => `${e.exercise} ${e.sets.map(s => (s.weight ? `${s.weight}kg×${s.reps}` : `${s.reps} reps`)).join(", ")}`)
         .join("; ");
@@ -306,4 +307,27 @@ export function saveLocalBackup(ideaId, log) {
   } catch {
     // localStorage full/unavailable - this is only a best-effort safety net
   }
+}
+
+// --- Movement pattern guess from an exercise name ---
+// First matching rule wins, so more specific names come before general ones
+// (e.g. "split squat" is a lunge, "leg press" is a squat, "leg curl" is isolation).
+const PATTERN_RULES = [
+  ["isolation", /\b(curls?|extensions?|raises?|fl(y|ies|yes)|kickbacks?|shrugs?|pec ?deck|crossovers?|pullovers?|adduct|abduct|calf|wrist)\b/],
+  ["lunge",     /\b(lunges?|split squats?|bulgarian|step ?ups?|reverse lunge|walking lunge|cossack)\b/],
+  ["hinge",     /\b(deadlifts?|rdl|romanian|hip thrusts?|glute bridges?|good mornings?|swings?|hyperextensions?|back extensions?|rack pulls?|clean|snatch)\b/],
+  ["squat",     /\b(squats?|leg press|hack|goblet|front squat|box squat|wall sit|pistol)\b/],
+  ["pull",      /\b(pull ?ups?|chin ?ups?|pull ?downs?|lat|rows?|face pulls?|inverted)\b/],
+  ["push",      /\b(bench|press|push ?ups?|dips?|ohp|overhead|military|incline|decline|jm press)\b/],
+  ["carry",     /\b(carry|carries|farmers?|suitcase|yoke|waiter)\b/],
+  ["rotate",    /\b(twists?|woodchops?|wood chops?|pallof|rotations?|russian|landmine rotation|cable chop)\b/],
+];
+
+export function guessMovementPattern(name) {
+  const n = (name || "").toLowerCase();
+  if (!n.trim()) return null;
+  for (const [pattern, re] of PATTERN_RULES) {
+    if (re.test(n)) return pattern;
+  }
+  return null;
 }

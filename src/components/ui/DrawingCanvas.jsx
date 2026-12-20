@@ -151,12 +151,12 @@ export default function DrawingCanvas({ initialData, onSave, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#FFF8EE] border-2 border-black rounded-3xl w-full max-w-lg overflow-hidden shadow-hard-lg">
+      <div className="bg-[#FFFFFF] border border-black/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-hard-lg">
         {/* Header */}
-        <div className="bg-white border-b-2 border-black p-4 flex justify-between items-center">
+        <div className="bg-white border-b border-black/10 p-4 flex justify-between items-center">
           <div className="flex items-center gap-4">
-            <span className="font-extrabold uppercase tracking-tight text-sm">Sketch Pad</span>
-            <div className="flex gap-1 border-l-2 border-black/10 pl-4">
+            <span className="font-semibold uppercase tracking-tight text-sm">Sketch Pad</span>
+            <div className="flex gap-1 border-l border-black/10 pl-4">
               <button 
                 onClick={undo} 
                 disabled={historyIndex <= 0}
@@ -198,7 +198,7 @@ export default function DrawingCanvas({ initialData, onSave, onClose }) {
                 ? "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size: 24px'><text y='20'>🧽</text></svg>\") 0 20, auto"
                 : "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size: 24px'><text y='20'>✏️</text></svg>\") 0 20, auto"
             }}
-            className="w-full aspect-square bg-white border-2 border-black rounded-2xl touch-none shadow-inner"
+            className="w-full aspect-square bg-white border border-black/10 rounded-2xl touch-none shadow-inner"
           />
         </div>
 
@@ -206,19 +206,19 @@ export default function DrawingCanvas({ initialData, onSave, onClose }) {
         <div className="p-4 pt-0 flex flex-col gap-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex gap-1.5 p-1 bg-white border-2 border-black rounded-full shadow-hard-sm">
+              <div className="flex gap-1.5 p-1 bg-white border border-black/10 rounded-full shadow-hard-sm">
                 {["#000000", "#FF6A00", "#0066FF", "#FF3300"].map(c => (
                   <button
                     key={c}
                     onClick={() => { setColor(c); setIsEraser(false); }}
-                    className={`w-7 h-7 rounded-full border-2 border-black transition-all ${color === c && !isEraser ? "scale-105" : "opacity-30 hover:opacity-100"}`}
+                    className={`w-7 h-7 rounded-full border border-black/10 transition-all ${color === c && !isEraser ? "scale-105" : "opacity-30 hover:opacity-100"}`}
                     style={{ backgroundColor: c }}
                   />
                 ))}
                 <div className="w-px h-5 bg-black/10 self-center mx-0.5" />
                 <button
                   onClick={() => setIsEraser(!isEraser)}
-                  className={`w-7 h-7 rounded-full border-2 border-black flex items-center justify-center transition-all ${isEraser ? "bg-black text-white" : "bg-white text-black opacity-30 hover:opacity-100"}`}
+                  className={`w-7 h-7 rounded-full border border-black/10 flex items-center justify-center transition-all ${isEraser ? "bg-black text-white" : "bg-white text-black opacity-30 hover:opacity-100"}`}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                     <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
@@ -229,28 +229,28 @@ export default function DrawingCanvas({ initialData, onSave, onClose }) {
               </div>
             </div>
             
-            <div className="flex items-center gap-3 bg-white border-2 border-black rounded-xl px-3 py-1.5 shadow-hard-sm">
-              <span className="text-[9px] font-black uppercase text-black/30">Size</span>
+            <div className="flex items-center gap-3 bg-white border border-black/10 rounded-xl px-3 py-1.5 shadow-hard-sm">
+              <span className="text-[9px] font-semibold uppercase text-black/30">Size</span>
               <input 
                 type="range" min="1" max="30" 
                 value={lineWidth} 
                 onChange={(e) => setLineWidth(parseInt(e.target.value))}
                 className="accent-black w-24 h-1.5"
               />
-              <span className="text-[10px] font-black w-4">{lineWidth}</span>
+              <span className="text-[10px] font-semibold w-4">{lineWidth}</span>
             </div>
           </div>
 
           <div className="flex gap-2.5">
             <button
               onClick={handleClear}
-              className="flex-1 bg-white border-2 border-black rounded-xl py-3 font-extrabold text-[10px] uppercase tracking-[0.2em] shadow-hard-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all hover:bg-red-50"
+              className="flex-1 bg-white border border-black/10 rounded-xl py-3 font-semibold text-[10px] uppercase tracking-[0.2em] shadow-hard-sm transition-all hover:bg-red-50"
             >
               Reset
             </button>
             <button
               onClick={handleSave}
-              className="flex-[2] bg-black text-white border-2 border-black rounded-xl py-3 font-extrabold text-[10px] uppercase tracking-[0.2em] shadow-hard-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all hover:bg-[#FF6A00]"
+              className="flex-[2] bg-black text-white border border-black/10 rounded-xl py-3 font-semibold text-[10px] uppercase tracking-[0.2em] shadow-hard-sm transition-all hover:bg-[#FF6A00]"
             >
               Save Sketch
             </button>

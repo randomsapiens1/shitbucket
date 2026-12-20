@@ -51,13 +51,13 @@ export function SortableField({ f, onUpdate, onRemove, onOpenDraw }) {
     onUpdate(f.id, newVal);
   };
 
-  const inputClass = `w-full bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-xl px-3 py-2.5 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30`;
+  const inputClass = `w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-3 py-2.5 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30`;
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className="bg-white border-2 border-black/10 rounded-xl p-4 mb-6 shadow-hard-sm"
+      className="bg-white border border-black/10 rounded-xl p-4 mb-6 shadow-hard-sm"
     >
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2">
@@ -72,7 +72,7 @@ export function SortableField({ f, onUpdate, onRemove, onOpenDraw }) {
               <circle cx="8" cy="2.5" r="1.2" /><circle cx="8" cy="7.5" r="1.2" /><circle cx="8" cy="12.5" r="1.2" />
             </svg>
           </div>
-          <span className="text-[calc((11/12)*var(--base-font-size))] font-black uppercase tracking-[0.2em] text-black/40">
+          <span className="text-[calc((11/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.2em] text-black/40">
             {f.name}
           </span>
         </div>
@@ -100,11 +100,11 @@ export function SortableField({ f, onUpdate, onRemove, onOpenDraw }) {
         {f.type === "checkbox" && (
           <label className="flex items-center gap-3 cursor-pointer">
             <div
-              className="w-5 h-5 rounded-md border-2 border-black flex items-center justify-center transition-all"
+              className="w-5 h-5 rounded-md border border-black/10 flex items-center justify-center transition-all"
               style={{ background: f.value ? "#FF6A00" : "transparent" }}
               onClick={() => onUpdate(f.id, !f.value)}
             >
-              {f.value && <span className="text-black text-xs font-black">✓</span>}
+              {f.value && <span className="text-black text-xs font-semibold">✓</span>}
             </div>
             <span className="text-[calc((13/12)*var(--base-font-size))] font-bold text-black/50">
               {f.value ? "yes" : "no"}
@@ -120,9 +120,9 @@ export function SortableField({ f, onUpdate, onRemove, onOpenDraw }) {
                   {/* Frame Container */}
                   <button
                     onClick={() => onOpenDraw(f.id, sketch.id, sketch.data, sketch.name)}
-                    className="w-full aspect-[4/3] bg-white border-[3px] border-black p-4 shadow-hard-lg transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none hover:shadow-hard group/frame"
+                    className="w-full aspect-[4/3] bg-white border border-black/10 p-4 shadow-hard-lg transition-all hover:shadow-hard group/frame"
                   >
-                    <div className="w-full h-full bg-[#FFF8EE] border border-black/5 overflow-hidden flex items-center justify-center relative">
+                    <div className="w-full h-full bg-[#FFFFFF] border border-black/5 overflow-hidden flex items-center justify-center relative">
                       <img src={sketch.data} alt={sketch.name} className="w-full h-full object-contain relative z-10" />
                       {/* Subtle inner shadow for depth */}
                       <div className="absolute inset-0 shadow-inner pointer-events-none z-20" />
@@ -132,12 +132,12 @@ export function SortableField({ f, onUpdate, onRemove, onOpenDraw }) {
                   {/* Museum Label */}
                   <div className="flex justify-between items-center mt-3 px-1">
                     <div className="flex flex-col">
-                      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-black">{sketch.name}</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-black">{sketch.name}</span>
                       <span className="text-[8px] font-bold uppercase text-black/30 tracking-widest">original sketch • {f.name}</span>
                     </div>
                     <button 
                       onClick={() => removeSketch(sketch.id)}
-                      className="bg-black text-white px-2 py-1 rounded text-[8px] font-black uppercase tracking-tighter opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500"
+                      className="bg-black text-white px-2 py-1 rounded text-[8px] font-semibold uppercase tracking-tighter opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500"
                     >
                       discard
                     </button>
@@ -147,12 +147,12 @@ export function SortableField({ f, onUpdate, onRemove, onOpenDraw }) {
             ))}
 
             {/* Add new drawing input at bottom */}
-            <div className="mt-2 pt-6 border-t-2 border-dashed border-black/5">
+            <div className="mt-2 pt-6 border-t border-dashed border-black/5">
               <div className="flex flex-col gap-3">
-                <p className="text-[9px] font-black uppercase tracking-[0.15em] text-black/30 px-1">add another drawing</p>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-black/30 px-1">add another drawing</p>
                 <div className="flex gap-2">
                   <input
-                    className="flex-1 bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-xl px-4 py-3 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/20 shadow-inner"
+                    className="flex-1 bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-4 py-3 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/20 shadow-inner"
                     placeholder="Sketch name..."
                     value={newSketchName}
                     onChange={(e) => setNewSketchName(e.target.value)}
@@ -161,7 +161,7 @@ export function SortableField({ f, onUpdate, onRemove, onOpenDraw }) {
                   <button
                     onClick={addSketch}
                     disabled={!newSketchName.trim()}
-                    className="w-14 h-14 rounded-xl bg-black text-white flex items-center justify-center shadow-hard-sm transition-all active:shadow-none active:translate-x-[2px] active:translate-y-[2px] disabled:opacity-20 shrink-0"
+                    className="w-14 h-14 rounded-xl bg-black text-white flex items-center justify-center shadow-hard-sm transition-all disabled:opacity-20 shrink-0"
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -201,18 +201,18 @@ export default function AddCustomFieldSection({ onAdd }) {
       {!show ? (
         <button
           onClick={() => setShow(true)}
-          className="w-full border-2 border-dashed border-black/20 hover:border-black rounded-xl py-4 flex items-center justify-center gap-2 text-black/40 hover:text-black font-extrabold text-[calc((13/12)*var(--base-font-size))] transition bg-white/50"
+          className="w-full border border-dashed border-black/20 hover:border-black/30 rounded-xl py-4 flex items-center justify-center gap-2 text-black/40 hover:text-black font-semibold text-[calc((13/12)*var(--base-font-size))] transition bg-white/50"
         >
           + add custom field
         </button>
       ) : (
-        <div className="bg-white border-2 border-black rounded-2xl shadow-hard p-4 flex flex-col gap-3">
+        <div className="bg-white border border-black/10 rounded-2xl shadow-hard p-4 flex flex-col gap-3">
           <div className="flex gap-1.5 overflow-x-auto pb-2 no-scrollbar">
             {FIELD_TYPES.map(ft => (
               <button
                 key={ft.key}
                 onClick={() => setType(ft.key)}
-                className="flex flex-col items-center gap-0.5 px-3 py-2.5 border-2 rounded-xl min-w-[64px] font-extrabold transition-all"
+                className="flex flex-col items-center gap-0.5 px-3 py-2.5 border rounded-xl min-w-[64px] font-semibold transition-all"
                 style={{
                   background:  type === ft.key ? "#000" : "#fff",
                   borderColor: "#000",
@@ -232,7 +232,7 @@ export default function AddCustomFieldSection({ onAdd }) {
             {type === "draw" ? (
               <input
                 autoFocus
-                className="w-full bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-xl px-3 py-2.5 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
+                className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-3 py-2.5 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
                 placeholder="Drawing name (e.g. Penis)"
                 value={sketchName}
                 onChange={(e) => setSketchName(e.target.value)}
@@ -241,7 +241,7 @@ export default function AddCustomFieldSection({ onAdd }) {
             ) : (
               <input
                 autoFocus
-                className="w-full bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-xl px-3 py-2.5 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
+                className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-3 py-2.5 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
                 placeholder="Field name (e.g. Budget)"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -254,7 +254,7 @@ export default function AddCustomFieldSection({ onAdd }) {
             <button
               onClick={handleAdd}
               disabled={type === "draw" ? !sketchName.trim() : !name.trim()}
-              className="flex-1 bg-black text-white border-2 border-black rounded-xl px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-extrabold shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px] hover:bg-[#FF6A00] disabled:opacity-30"
+              className="flex-1 bg-black text-white border border-black/10 rounded-xl px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-semibold shadow-hard-sm transition-all hover:bg-[#FF6A00] disabled:opacity-30"
             >
               {type === "draw" ? "start drawing" : "create field"}
             </button>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "shitbucket-v12";
+const CACHE_NAME = "shitbucket-v13";
 const STATIC_ASSETS = [
   "/app",
   "/login",
@@ -50,3 +50,30 @@ self.addEventListener("fetch", (event) => {
 
 
 
+
+// Push notifications (period reminders), sent by /api/cron/period-reminders
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "ShitBucket", {
+      body: data.body || "",
+      icon: "/logo-shitBucket-day.png",
+      badge: "/logo-shitBucket-day.png",
+      tag: data.tag,
+      data: { url: data.url || "/app" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/app", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      const existing = wins.find((w) => w.url.startsWith(self.location.origin));
+      if (existing) return existing.navigate(url).then((w) => (w || existing).focus());
+      return self.clients.openWindow(url);
+    })
+  );
+});

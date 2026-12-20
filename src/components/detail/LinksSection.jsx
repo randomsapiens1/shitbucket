@@ -82,7 +82,7 @@ function SortableLink({ l, onRemove, onOpenEmbed }) {
           </div>
           <div className="flex flex-col min-w-0">
             <div
-              className="text-black text-[calc((13/12)*var(--base-font-size))] font-extrabold leading-tight break-all"
+              className="text-black text-[calc((13/12)*var(--base-font-size))] font-semibold leading-tight break-all"
             >
               {displayTitle}
             </div>
@@ -94,11 +94,11 @@ function SortableLink({ l, onRemove, onOpenEmbed }) {
             className="bg-black/5 hover:bg-black hover:text-white p-1.5 rounded-lg transition-all"
             title="Copy Link"
           >
-            {copied ? <span className="text-[9px] font-black uppercase px-1">✓</span> : <span className="text-xs">📋</span>}
+            {copied ? <span className="text-[9px] font-semibold uppercase px-1">✓</span> : <span className="text-xs">📋</span>}
           </button>
           <button 
             onClick={() => onOpenEmbed(l.url, displayTitle)}
-            className="bg-black text-white text-[9px] font-black uppercase px-2 py-2 rounded-lg hover:bg-[#FF6A00] transition-colors shadow-hard-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            className="bg-black text-white text-[9px] font-semibold uppercase px-2 py-2 rounded-lg hover:bg-[#FF6A00] transition-colors shadow-hard-sm"
           >
             {isVideo ? "play" : "view"}
           </button>
@@ -110,11 +110,11 @@ function SortableLink({ l, onRemove, onOpenEmbed }) {
         <div className="ml-7 mr-2">
           <button
             onClick={() => onOpenEmbed(l.url, displayTitle)}
-            className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-black shadow-hard-sm hover:shadow-hard hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"
+            className="relative w-full aspect-video rounded-xl overflow-hidden border border-black/10 shadow-hard-sm hover:shadow-hard hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all"
           >
             <img src={thumb} alt={displayTitle} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors flex items-center justify-center">
-               <div className="bg-white/90 backdrop-blur-sm rounded-full w-10 h-10 flex items-center justify-center border-2 border-black">
+               <div className="bg-white/90 backdrop-blur-sm rounded-full w-10 h-10 flex items-center justify-center border border-black/10">
                  <span className="text-black text-sm ml-0.5">▶</span>
                </div>
             </div>
@@ -211,20 +211,20 @@ export default function LinksSection({ links, onAdd, onRemove, onReorder, onCopy
       {!show ? (
         <button
           onClick={() => setShow(true)}
-          className="w-full border-2 border-dashed border-black/20 hover:border-black rounded-xl py-3 text-black/40 hover:text-black font-extrabold text-[calc((12/12)*var(--base-font-size))] mt-2 transition"
+          className="w-full border border-dashed border-black/20 hover:border-black/30 rounded-xl py-3 text-black/40 hover:text-black font-semibold text-[calc((12/12)*var(--base-font-size))] mt-2 transition"
         >
           + add link
         </button>
       ) : (
         <div className="flex flex-col gap-2 mt-3">
           <input
-            className="w-full bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-xl px-3 py-2.5 text-black font-bold text-[calc((13/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
+            className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-3 py-2.5 text-black font-bold text-[calc((13/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
             placeholder="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
           <input
-            className="w-full bg-[#FFF8EE] border-2 border-black/20 focus:border-black rounded-xl px-3 py-2.5 text-black font-bold text-[calc((13/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
+            className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-3 py-2.5 text-black font-bold text-[calc((13/12)*var(--base-font-size))] outline-none transition placeholder:text-black/30"
             placeholder={loadingTitle ? "fetching title..." : "label (optional)"}
             value={label}
             disabled={loadingTitle}
@@ -234,7 +234,7 @@ export default function LinksSection({ links, onAdd, onRemove, onReorder, onCopy
             <button
               onClick={handleAdd}
               disabled={loadingTitle}
-              className="bg-black text-white border-2 border-black rounded-xl px-4 py-2 text-[calc((12/12)*var(--base-font-size))] font-extrabold shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px] hover:bg-[#FF6A00] hover:text-white disabled:opacity-50"
+              className="bg-black text-white border border-black/10 rounded-xl px-4 py-2 text-[calc((12/12)*var(--base-font-size))] font-semibold shadow-hard-sm transition-all hover:bg-[#FF6A00] hover:text-white disabled:opacity-50"
             >
               {loadingTitle ? "..." : "add"}
             </button>

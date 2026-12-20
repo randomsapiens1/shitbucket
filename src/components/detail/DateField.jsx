@@ -18,7 +18,7 @@ export default function DateField({ name, value, onUpdate, ideaTitle }) {
     <div className="flex flex-col gap-3">
       <input
         type="datetime-local"
-        className="w-full bg-[#FFF8EE] border-2 border-black/10 focus:border-black rounded-xl px-4 py-2.5 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition"
+        className="w-full bg-[#FFFFFF] border border-black/10 focus:border-black/30 rounded-xl px-4 py-2.5 text-black font-bold text-[calc((14/12)*var(--base-font-size))] outline-none transition"
         value={dateVal}
         onChange={(e) => onUpdate(e.target.value)}
       />
@@ -26,7 +26,7 @@ export default function DateField({ name, value, onUpdate, ideaTitle }) {
       {dateVal && (
         <button
           onClick={handleGCal}
-          className="flex items-center justify-center gap-2 w-full bg-white border-2 border-black rounded-xl py-2 text-[10px] font-black uppercase tracking-widest hover:bg-black hover:text-white transition-all shadow-hard-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px]"
+          className="flex items-center justify-center gap-2 w-full bg-white border border-black/10 rounded-xl py-2 text-[10px] font-semibold uppercase tracking-widest hover:bg-black hover:text-white transition-all shadow-hard-sm"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>

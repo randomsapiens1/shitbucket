@@ -26,7 +26,7 @@ export default function SortDropdown({ value, onChange }) {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 text-[calc((12/12)*var(--base-font-size))] font-extrabold text-black bg-white border-2 border-black rounded-xl px-3 py-1.5 shadow-hard-sm transition-all active:shadow-none active:translate-x-[3px] active:translate-y-[3px]"
+        className="flex items-center gap-1.5 text-[calc((12/12)*var(--base-font-size))] font-semibold text-black bg-white border border-black/10 rounded-xl px-3 py-1.5 shadow-hard-sm transition-all"
       >
         {current}
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
@@ -35,12 +35,12 @@ export default function SortDropdown({ value, onChange }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 bg-white border-2 border-black rounded-2xl py-1.5 z-50 min-w-[140px] shadow-hard">
+        <div className="absolute right-0 top-full mt-2 bg-white border border-black/10 rounded-2xl py-1.5 z-50 min-w-[140px] shadow-hard">
           {OPTIONS.map(o => (
             <button
               key={o.key}
               onClick={() => { onChange(o.key); setOpen(false); }}
-              className={`block w-full text-left px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-extrabold transition-colors ${
+              className={`block w-full text-left px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-semibold transition-colors ${
                 value === o.key
                   ? "bg-[#FF6A00] text-white"
                   : "text-black hover:bg-[#FF6A00] hover:text-white"

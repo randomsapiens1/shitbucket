@@ -21,7 +21,7 @@ export default function LiveClock() {
     return (
       <div
         className="mx-4 mb-2 rounded-[20px]"
-        style={{ height: 64, background: "#F5F2EA" }}
+        style={{ height: 64, background: "#FFFFFF" }}
       />
     );
   }
@@ -43,7 +43,7 @@ export default function LiveClock() {
           height: 64,
           borderRadius: 20,
           padding: "0 20px",
-          background: "#F5F2EA",
+          background: "#FFFFFF",
           boxShadow:
             "0 2px 12px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.7)",
           border: "1px solid rgba(0,0,0,0.07)",
@@ -57,7 +57,7 @@ export default function LiveClock() {
             style={{
               fontFamily: "'Inter', sans-serif",
               fontSize: 'calc((36/12)*var(--base-font-size))',
-              fontWeight: 800,
+              fontWeight: 600,
               color: "#0A0A0A",
               letterSpacing: "-0.03em",
             }}
@@ -123,7 +123,7 @@ export default function LiveClock() {
             style={{
               fontFamily: "'Inter', sans-serif",
               fontSize: 'calc((15/12)*var(--base-font-size))',
-              fontWeight: 800,
+              fontWeight: 600,
               color: "#0A0A0A",
               letterSpacing: "-0.01em",
             }}

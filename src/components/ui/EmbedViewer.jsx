@@ -33,24 +33,24 @@ export default function EmbedViewer({ url, title, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white border-4 border-black shadow-hard-lg w-full max-w-4xl h-[80vh] flex flex-col overflow-hidden rounded-sm">
+      <div className="bg-white border border-black/10 shadow-hard-lg w-full max-w-4xl h-[80vh] flex flex-col overflow-hidden rounded-sm">
         
         {/* Title Bar */}
         <div className="bg-black text-white px-4 py-2 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 overflow-hidden">
-            <span className="font-black text-[10px] uppercase tracking-widest whitespace-nowrap opacity-50">Viewing /</span>
-            <span className="font-black text-[11px] truncate uppercase tracking-tight">{title || url}</span>
+            <span className="font-semibold text-[10px] uppercase tracking-widest whitespace-nowrap opacity-50">Viewing /</span>
+            <span className="font-semibold text-[11px] truncate uppercase tracking-tight">{title || url}</span>
           </div>
           <button 
             onClick={onClose}
             className="w-6 h-6 flex items-center justify-center hover:bg-[#FF6A00] transition-colors rounded-sm"
           >
-            <span className="font-black text-xl leading-none">×</span>
+            <span className="font-semibold text-xl leading-none">×</span>
           </button>
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 bg-[#FFF8EE] relative overflow-hidden">
+        <div className="flex-1 bg-[#FFFFFF] relative overflow-hidden">
           {type === "video" ? (
             <iframe
               src={embedUrl}
@@ -72,7 +72,7 @@ export default function EmbedViewer({ url, title, onClose }) {
                    href={url} 
                    target="_blank" 
                    rel="noreferrer"
-                   className="bg-[#FF6A00] text-white px-4 py-2 rounded-xl border-2 border-black font-extrabold shadow-hard-sm hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all text-xs uppercase"
+                   className="bg-[#FF6A00] text-white px-4 py-2 rounded-xl border border-black/10 font-semibold shadow-hard-sm hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all text-xs uppercase"
                  >
                    Open in New Tab ↗
                  </a>

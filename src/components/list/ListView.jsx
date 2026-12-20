@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect, useRef, useMemo } from "react";
-import HamburgerMenu from "@/components/ui/HamburgerMenu";
 import SortDropdown from "@/components/ui/SortDropdown";
 import QuickDump from "@/components/list/QuickDump";
 import TagFilter from "@/components/list/TagFilter";
@@ -40,11 +39,8 @@ export default function ListView({
   setSearchQuery,
   sortBy,
   setSortBy,
-  fontSize,
-  setFontSize,
   onDump,
   onSelectIdea,
-  onLogout,
   onUpdateIdea,
   onPinIdea,
   onReorderIdeas,
@@ -52,9 +48,8 @@ export default function ListView({
   userId,
   error,
   onRetry,
+  onOpenMenu,
 }) {
-  const [lateNight,   setLateNight]   = useState(false);
-  const [showMenu,    setShowMenu]    = useState(false);
   const [showManifesto, setShowManifesto] = useState(false);
   const [now,         setNow]         = useState(null);
 
@@ -62,16 +57,6 @@ export default function ListView({
     setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
-  }, []);
-
-  useEffect(() => {
-    function check() {
-      const h = new Date().getHours();
-      setLateNight(h >= 0 && h < 6);
-    }
-    check();
-    const id = setInterval(check, 60_000);
-    return () => clearInterval(id);
   }, []);
 
   const sensors = useSensors(
@@ -83,32 +68,30 @@ export default function ListView({
   function handleDragEnd(event) {
     const { active, over } = event;
     if (active.id !== over?.id) {
-      const oldIndex = ideas.findIndex((i) => i.id === active.id);
-      const newIndex = ideas.findIndex((i) => i.id === over.id);
-      onReorderIdeas(oldIndex, newIndex);
+      onReorderIdeas(active.id, over.id);
     }
   }
 
   return (
     <div 
-      className="min-h-screen bg-[#FFF8EE] text-[#121212] max-w-xl mx-auto"
+      className="min-h-screen bg-[#FFFFFF] text-[#121212] max-w-xl mx-auto"
       style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}
     >
 
       {/* Error state */}
       {error && (
         <div className="px-4 pt-4">
-          <div className="bg-red-50 border-2 border-red-500 rounded-2xl p-4 flex flex-col gap-3 shadow-hard-sm">
+          <div className="bg-red-50 border border-red-500 rounded-2xl p-4 flex flex-col gap-3 shadow-hard-sm">
             <div className="flex items-start gap-3 text-red-700">
               <span className="text-xl">⚠️</span>
               <div>
-                <p className="text-[calc((13/12)*var(--base-font-size))] font-extrabold uppercase tracking-tight">Load Error</p>
+                <p className="text-[calc((13/12)*var(--base-font-size))] font-semibold uppercase tracking-tight">Load Error</p>
                 <p className="text-[calc((12/12)*var(--base-font-size))] font-bold opacity-80">{error}</p>
               </div>
             </div>
             <button
               onClick={onRetry}
-              className="bg-red-500 text-white font-extrabold text-[calc((12/12)*var(--base-font-size))] px-4 py-2 rounded-xl border-2 border-red-500 shadow-hard-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
+              className="bg-red-500 text-white font-semibold text-[calc((12/12)*var(--base-font-size))] px-4 py-2 rounded-xl border border-red-500 shadow-hard-sm transition-all"
             >
               retry loading
             </button>
@@ -116,16 +99,6 @@ export default function ListView({
         </div>
       )}
 
-      <HamburgerMenu
-        open={showMenu}
-        onClose={() => setShowMenu(false)}
-        fontSize={fontSize}
-        setFontSize={setFontSize}
-        onLogout={onLogout}
-        lateNight={lateNight}
-        ideas={ideas}
-        onSelectIdea={onSelectIdea}
-      />
 
       {/* ── Header (logo + clock + menu merged) ── */}
       <div 
@@ -138,7 +111,7 @@ export default function ListView({
             height: 64,
             borderRadius: 20,
             padding: "0 16px",
-            background: "#F5F2EA",
+            background: "#FFFFFF",
             boxShadow:
               "0 2px 12px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.7)",
             border: "1px solid rgba(0,0,0,0.07)",
@@ -157,7 +130,7 @@ export default function ListView({
               style={{
                 fontFamily: "'Inter', sans-serif",
                 fontSize: 'calc((18/12)*var(--base-font-size))',
-                fontWeight: 800,
+                fontWeight: 600,
                 color: "#0A0A0A",
                 letterSpacing: "-0.02em",
               }}
@@ -178,7 +151,7 @@ export default function ListView({
                     {now.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}
                   </span>
                 </div>
-                <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 'calc((13/12)*var(--base-font-size))', fontWeight: 800, color: "#0A0A0A", letterSpacing: "-0.01em" }}>
+                <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 'calc((13/12)*var(--base-font-size))', fontWeight: 600, color: "#0A0A0A", letterSpacing: "-0.01em" }}>
                   {now.toLocaleDateString("en-US", { month: "short" }).toUpperCase()} {String(now.getDate()).padStart(2, "0")}
                 </span>
               </div>
@@ -188,7 +161,7 @@ export default function ListView({
           {/* Right: menu button */}
           <div className="relative shrink-0">
             <button
-              onClick={() => setShowMenu(true)}
+              onClick={onOpenMenu}
               className="flex items-center justify-center transition-all duration-150 active:scale-95"
               style={{
                 width: 40,
@@ -213,7 +186,7 @@ export default function ListView({
                 height: 6,
                 borderRadius: "50%",
                 background: "#FF6A00",
-                border: "1.5px solid #F5F2EA",
+                border: "1.5px solid #FFFFFF",
               }}
             />
           </div>
@@ -224,7 +197,7 @@ export default function ListView({
       <div className="px-4 pb-2 flex items-center gap-2">
         <button 
           onClick={() => setShowManifesto(true)}
-          className="bg-black text-white rounded-xl px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-extrabold flex items-center gap-2 shadow-hard-sm whitespace-nowrap hover:bg-[#FF6A00] transition-colors"
+          className="bg-black text-white rounded-xl px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-semibold flex items-center gap-2 shadow-hard-sm whitespace-nowrap hover:bg-[#FF6A00] transition-colors"
         >
           <span>{ideas.length} {ideas.length === 1 ? "idea" : "ideas"}</span>
           <span className="opacity-40 ml-1">?</span>
@@ -237,7 +210,7 @@ export default function ListView({
             </svg>
           </div>
           <input
-            className="w-full bg-white border-2 border-black rounded-2xl pl-10 pr-10 py-2.5 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 focus:bg-[#FFF8EE] transition shadow-hard-sm"
+            className="w-full bg-white border border-black/10 rounded-2xl pl-10 pr-10 py-2.5 text-[calc((13/12)*var(--base-font-size))] font-bold text-black outline-none placeholder:text-black/30 focus:bg-[#FFFFFF] transition shadow-hard-sm"
             placeholder="search your pile..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -266,7 +239,7 @@ export default function ListView({
       {/* Section header */}
       {ideas.length > 0 && (
         <div className="flex items-center justify-between px-4 pt-7 pb-3">
-          <span className="text-[calc((22/12)*var(--base-font-size))] font-extrabold uppercase tracking-tight text-black">
+          <span className="text-[calc((22/12)*var(--base-font-size))] font-semibold uppercase tracking-tight text-black">
             the pile
           </span>
           <SortDropdown value={sortBy} onChange={setSortBy} />

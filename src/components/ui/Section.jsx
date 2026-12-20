@@ -2,7 +2,7 @@ export default function Section({ label, children, onCopy, isCopied, onDownload,
   return (
     <div className="mb-5">
       <div className="flex justify-between items-center mb-2">
-        <p className="text-[calc((10/12)*var(--base-font-size))] font-extrabold uppercase tracking-[0.15em] text-black">
+        <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.15em] text-black">
           {label}
         </p>
         <div className="flex items-center">
@@ -67,7 +67,7 @@ export default function Section({ label, children, onCopy, isCopied, onDownload,
           )}
         </div>
       </div>
-      <div className="bg-white border-2 border-black rounded-2xl shadow-hard p-4">
+      <div className="bg-white border border-black/10 rounded-2xl shadow-hard p-4">
         {children}
       </div>
     </div>
