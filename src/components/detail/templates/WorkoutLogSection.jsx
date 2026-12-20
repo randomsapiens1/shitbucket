@@ -1,6 +1,5 @@
 "use client";
 import { useState, useMemo, useEffect, useRef } from "react";
-import Section from "@/components/ui/Section";
 import { genId, copyToClipboard, downloadFile, timeAgo } from "@/lib/utils";
 import {
   dateKey,
@@ -26,6 +25,27 @@ import ExerciseSheet from "@/components/workout/ExerciseSheet";
 // so a burst of set-logging doesn't spam the chat with one message per set.
 const TELEGRAM_BACKUP_DEBOUNCE_MS = 60_000;
 
+const PR_PREVIEW = 6;
+
+function IconButton({ onClick, label, status, children }) {
+  const color = status === "sent" ? "#2BA88A" : status === "error" ? "#E5484D" : "#111";
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      disabled={status === "sending"}
+      className="w-10 h-10 rounded-full bg-[#F0F0F0] flex items-center justify-center disabled:opacity-50"
+    >
+      {status === "sent" ? (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+      ) : (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+      )}
+    </button>
+  );
+}
+
 function LocalBackupsPanel({ ideaId, onRestore, refreshKey }) {
   const [open, setOpen] = useState(false);
   const [confirmIdx, setConfirmIdx] = useState(null);
@@ -39,31 +59,31 @@ function LocalBackupsPanel({ ideaId, onRestore, refreshKey }) {
     <div className="mt-3">
       <button
         onClick={() => { setOpen(o => !o); setConfirmIdx(null); }}
-        className="text-[10px] font-semibold uppercase tracking-wide text-black/30 hover:text-black transition"
+        className="w-full h-10 flex items-center justify-center gap-1.5 text-[13px] font-medium text-black/40"
       >
-        {open ? "hide local backups" : "local backups"}
+        Backups on this phone ({backups.length})
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+          style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
       </button>
       {open && (
-        <div className="flex flex-col gap-1.5 mt-2">
+        <div className="bg-[#F5F5F5] rounded-[22px] px-4 py-1">
           {backups.map((b, i) => (
-            <div key={b.savedAt} className="flex items-center justify-between bg-[#FFFFFF] border border-black/10 rounded-lg px-2.5 py-1.5">
-              <span className="text-[10px] font-bold text-black/50">{timeAgo(new Date(b.savedAt).getTime())}</span>
+            <div key={b.savedAt} className={`flex items-center justify-between h-12 ${i > 0 ? "border-t border-black/[0.06]" : ""}`}>
+              <span className="text-[14px] text-black/60">{timeAgo(new Date(b.savedAt).getTime())}</span>
               {confirmIdx === i ? (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  <button onClick={() => setConfirmIdx(null)} className="h-8 px-3 text-[13px] font-medium text-black/45">Cancel</button>
                   <button
                     onClick={() => { onRestore(b.log); setConfirmIdx(null); setOpen(false); }}
-                    className="text-[10px] font-semibold text-[#FF6A00]"
+                    className="h-8 px-3 rounded-full bg-[#F26B3A] text-white text-[13px] font-semibold"
                   >
-                    confirm restore
-                  </button>
-                  <button onClick={() => setConfirmIdx(null)} className="text-[10px] font-bold text-black/30">
-                    cancel
+                    Replace log
                   </button>
                 </div>
               ) : (
-                <button onClick={() => setConfirmIdx(i)} className="text-[10px] font-semibold text-black/40 hover:text-black transition">
-                  restore
-                </button>
+                <button onClick={() => setConfirmIdx(i)} className="h-8 px-3 rounded-full bg-white text-[13px] font-semibold">Restore</button>
               )}
             </div>
           ))}
@@ -103,6 +123,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
   const [selected, setSelected] = useState(todayKey);
   // Exercise sheet: closed (null), adding ("new"), or editing an entry (its id)
   const [sheet, setSheet] = useState(null);
+  const [showAllPRs, setShowAllPRs] = useState(false);
 
   const [summaryScope, setSummaryScope] = useState("day");
   const [aiSummary, setAiSummary] = useState(null);
@@ -310,219 +331,209 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
       onNavigate={onNavigate}
     />
 
-    <div className="h-8" />
-
-    <Section
-      label="workout log"
-      onDownload={exportBackup}
-      downloadTitle="Download full workout log backup"
-      onTelegramBackup={manualTelegramBackup}
-      telegramStatus={telegramStatus}
-    >
-      {/* Selected day panel */}
-      <div>
-        <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111] mb-3">
+    {/* Selected day */}
+    <div className="mt-8">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111]">
           {selected === todayKey ? "Today" : selectedLabel}
         </p>
-
-        {selectedEntries.length === 0 && (
-          <p className="text-[15px] text-black/40 mb-4">
-            {selected === todayKey ? "Nothing logged yet today." : "Nothing logged this day."}
-          </p>
-        )}
-
-        {selectedEntries.length > 0 && (
-          <div className="flex flex-col gap-2 mb-4">
-            {selectedEntries.map(e => (
-              <button
-                key={e.id}
-                onClick={() => setSheet(e.id)}
-                className="w-full text-left bg-[#F5F5F5] rounded-[20px] px-4 py-3.5 active:bg-[#EEEEEE] transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[16px] font-semibold capitalize truncate">{e.exercise}</p>
-                  {e.category && (
-                    <span className="shrink-0 text-[12px] font-medium capitalize text-black/45">{e.category}</span>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {e.sets.map((st, i) => {
-                    const isPR = st.weight && estimateOneRepMax(st.weight, st.reps) > (priorBests[e.exercise] || 0);
-                    return (
-                      <span
-                        key={i}
-                        className="text-[13px] font-semibold tabular-nums px-2.5 py-1 rounded-full"
-                        style={isPR ? { background: "#F26B3A", color: "#fff" } : { background: "#fff", color: "#111" }}
-                      >
-                        {isPR && "PR · "}
-                        {st.weight ? `${st.weight} × ${st.reps}` : `${st.reps} reps`}
-                      </span>
-                    );
-                  })}
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <button
-          onClick={() => setSheet("new")}
-          className="w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold flex items-center justify-center gap-2 active:opacity-90"
-        >
-          <span className="text-[20px] leading-none -mt-0.5">+</span> Add exercise
-        </button>
-
-        <ExerciseSheet
-          open={sheet !== null}
-          entry={sheet && sheet !== "new" ? selectedEntries.find(e => e.id === sheet) || null : null}
-          log={log}
-          selected={selected}
-          knownExercises={knownExercises}
-          onSave={saveExercise}
-          onDelete={() => { removeEntry(sheet); setSheet(null); }}
-          onClose={() => setSheet(null)}
-        />
-
-        <LocalBackupsPanel ideaId={idea.id} refreshKey={log} onRestore={restoreLog} />
+        <div className="flex items-center gap-2">
+          <IconButton onClick={manualTelegramBackup} label="Send backup to Telegram now" status={telegramStatus}>
+            <path d="M21.5 4.5L2.5 11.8l6.2 2.1 2.3 6.6 3.4-4.3 5 3.7 2.1-15.4z" /><path d="M8.7 13.9l9.4-6.6" />
+          </IconButton>
+          <IconButton onClick={exportBackup} label="Download full workout log backup">
+            <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+          </IconButton>
+        </div>
       </div>
-    </Section>
+
+      {selectedEntries.length === 0 && (
+        <p className="text-[15px] text-black/40 mb-4">
+          {selected === todayKey ? "Nothing logged yet today." : "Nothing logged this day."}
+        </p>
+      )}
+
+      {selectedEntries.length > 0 && (
+        <div className="flex flex-col gap-2 mb-4">
+          {selectedEntries.map(e => (
+            <button
+              key={e.id}
+              onClick={() => setSheet(e.id)}
+              className="w-full text-left bg-[#F5F5F5] rounded-[20px] px-4 py-3.5 active:bg-[#EEEEEE] transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[16px] font-semibold capitalize truncate">{e.exercise}</p>
+                {e.category && (
+                  <span className="shrink-0 text-[12px] font-medium capitalize text-black/45">{e.category}</span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {e.sets.map((st, i) => {
+                  const isPR = st.weight && estimateOneRepMax(st.weight, st.reps) > (priorBests[e.exercise] || 0);
+                  return (
+                    <span
+                      key={i}
+                      className="text-[13px] font-semibold tabular-nums px-2.5 py-1 rounded-full"
+                      style={isPR ? { background: "#F26B3A", color: "#fff" } : { background: "#fff", color: "#111" }}
+                    >
+                      {isPR && "PR · "}
+                      {st.weight ? `${st.weight} × ${st.reps}` : `${st.reps} reps`}
+                    </span>
+                  );
+                })}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <button
+        onClick={() => setSheet("new")}
+        className="w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold flex items-center justify-center gap-2 active:opacity-90"
+      >
+        <span className="text-[20px] leading-none -mt-0.5">+</span> Add exercise
+      </button>
+
+      <ExerciseSheet
+        open={sheet !== null}
+        entry={sheet && sheet !== "new" ? selectedEntries.find(e => e.id === sheet) || null : null}
+        log={log}
+        selected={selected}
+        knownExercises={knownExercises}
+        onSave={saveExercise}
+        onDelete={() => { removeEntry(sheet); setSheet(null); }}
+        onClose={() => setSheet(null)}
+      />
+
+      <LocalBackupsPanel ideaId={idea.id} refreshKey={log} onRestore={restoreLog} />
+    </div>
 
     <LastTimeLookup log={log} />
 
     {personalRecords.length > 0 && (
-      <Section label="personal records">
-        <div className="flex flex-col gap-1.5">
-          {personalRecords.map(pr => (
-            <div
-              key={pr.exercise}
-              className="flex items-center justify-between bg-[#FFFFFF] border border-black/10 rounded-xl px-3 py-2"
-            >
-              <p className="font-semibold text-black text-[calc((12/12)*var(--base-font-size))] capitalize truncate">
-                {pr.exercise}
-              </p>
-              <p className="text-[calc((11/12)*var(--base-font-size))] font-bold text-black/60 shrink-0 ml-2">
-                {pr.weight}kg × {pr.reps} <span className="text-black/30">· ~{Math.round(pr.est1RM)}kg 1RM</span>
-              </p>
+      <div className="mt-8">
+        <div className="flex items-baseline justify-between mb-3">
+          <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111]">Personal records</p>
+          <p className="text-[12px] text-black/45">best set · est. 1RM</p>
+        </div>
+        <div className="bg-[#F5F5F5] rounded-[22px] px-4 py-1">
+          {(showAllPRs ? personalRecords : personalRecords.slice(0, PR_PREVIEW)).map((pr, i) => (
+            <div key={pr.exercise} className={`flex items-center gap-3 h-14 ${i > 0 ? "border-t border-black/[0.06]" : ""}`}>
+              <p className="flex-1 text-[15px] font-semibold capitalize truncate">{pr.exercise}</p>
+              <p className="text-[14px] font-semibold tabular-nums shrink-0">{pr.weight} × {pr.reps}</p>
+              <p className="w-[64px] text-right text-[13px] text-black/45 tabular-nums shrink-0">~{Math.round(pr.est1RM)} kg</p>
             </div>
           ))}
         </div>
-      </Section>
+        {personalRecords.length > PR_PREVIEW && (
+          <button onClick={() => setShowAllPRs(v => !v)} className="w-full h-10 mt-1 text-[14px] font-medium text-black/50">
+            {showAllPRs ? "Show less" : `Show all ${personalRecords.length}`}
+          </button>
+        )}
+      </div>
     )}
 
-    <Section label="summary">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.12em] text-black/40">
-            {summaryLabel}
-          </p>
-          <div className="flex gap-1">
+    {/* Summary */}
+    <div className="mt-8 mb-6">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111]">Summary</p>
+        <div className="flex bg-[#F0F0F0] rounded-full p-1">
+          {["day", "week", "month"].map(scope => (
             <button
-              onClick={() => setSummaryScope("day")}
-              className={`px-2.5 py-1 rounded-lg text-[9px] font-semibold uppercase border border-black/10 transition-all ${
-                summaryScope === "day" ? "bg-black text-white" : "bg-white text-black"
-              }`}
+              key={scope}
+              onClick={() => setSummaryScope(scope)}
+              className="h-8 px-3.5 rounded-full text-[13px] font-semibold capitalize transition-colors"
+              style={summaryScope === scope ? { background: "#fff", color: "#111", boxShadow: "0 1px 3px rgba(0,0,0,0.08)" } : { color: "rgba(0,0,0,0.5)" }}
             >
-              day
+              {scope}
             </button>
-            <button
-              onClick={() => setSummaryScope("week")}
-              className={`px-2.5 py-1 rounded-lg text-[9px] font-semibold uppercase border border-black/10 transition-all ${
-                summaryScope === "week" ? "bg-black text-white" : "bg-white text-black"
-              }`}
-            >
-              week
-            </button>
-            <button
-              onClick={() => setSummaryScope("month")}
-              className={`px-2.5 py-1 rounded-lg text-[9px] font-semibold uppercase border border-black/10 transition-all ${
-                summaryScope === "month" ? "bg-black text-white" : "bg-white text-black"
-              }`}
-            >
-              month
-            </button>
-          </div>
+          ))}
         </div>
+      </div>
+      <p className="text-[13px] text-black/45 -mt-1 mb-3">{summaryLabel}</p>
 
-        {summary.days === 0 ? (
-            <p className="text-[calc((12/12)*var(--base-font-size))] font-bold text-black/30 py-2">
-              nothing logged {summaryScope === "day" ? "today" : summaryScope === "week" ? "this week" : "this month"} yet.
-            </p>
-          ) : (
-            <>
-              <div className="grid grid-cols-4 gap-2 mb-3">
-                <div className="bg-[#FFFFFF] border border-black/10 rounded-xl py-2 text-center">
-                  <p className="font-semibold text-black text-[calc((16/12)*var(--base-font-size))] leading-none">{summary.days}</p>
-                  <p className="text-[9px] font-semibold uppercase text-black/40 mt-1">days</p>
-                </div>
-                <div className="bg-[#FFFFFF] border border-black/10 rounded-xl py-2 text-center">
-                  <p className="font-semibold text-black text-[calc((16/12)*var(--base-font-size))] leading-none">{summary.exercises}</p>
-                  <p className="text-[9px] font-semibold uppercase text-black/40 mt-1">exercises</p>
-                </div>
-                <div className="bg-[#FFFFFF] border border-black/10 rounded-xl py-2 text-center">
-                  <p className="font-semibold text-black text-[calc((16/12)*var(--base-font-size))] leading-none">{summary.sets}</p>
-                  <p className="text-[9px] font-semibold uppercase text-black/40 mt-1">sets</p>
-                </div>
-                <div className="bg-[#FFFFFF] border border-black/10 rounded-xl py-2 text-center">
-                  <p className="font-semibold text-black text-[calc((16/12)*var(--base-font-size))] leading-none">{summary.volume.toLocaleString()}</p>
-                  <p className="text-[9px] font-semibold uppercase text-black/40 mt-1">kg vol</p>
+      {summary.days === 0 ? (
+        <div className="bg-[#F5F5F5] rounded-[22px] p-5">
+          <p className="text-[15px] text-black/45">
+            Nothing logged {summaryScope === "day" ? "today" : summaryScope === "week" ? "this week" : "this month"} yet.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            {[
+              ["Days", summary.days],
+              ["Exercises", summary.exercises],
+              ["Sets", summary.sets],
+              ["Volume", summary.volume.toLocaleString(), "kg"],
+            ].map(([label, value, unit]) => (
+              <div key={label} className="bg-[#F5F5F5] rounded-[22px] p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45">{label}</p>
+                <p className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-[28px] font-bold tracking-[-0.04em] tabular-nums leading-none">{value}</span>
+                  {unit && <span className="text-[13px] text-black/50">{unit}</span>}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {summary.topExercises.length > 0 && (
+            <div className="bg-[#F5F5F5] rounded-[22px] p-4 mb-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45 mb-2.5">Most trained</p>
+              <div className="flex flex-wrap gap-1.5">
+                {summary.topExercises.map(([name, count]) => (
+                  <span key={name} className="h-8 px-3 rounded-full bg-white text-[13px] font-medium capitalize flex items-center gap-1.5">
+                    {name}<span className="text-black/40 tabular-nums">× {count}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!aiSummary && (
+            <button
+              onClick={generateAiSummary}
+              disabled={aiLoading}
+              className="w-full h-14 rounded-[20px] border border-black/15 bg-white text-[16px] font-semibold flex items-center justify-center gap-2 active:bg-black/[0.03] disabled:opacity-50"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F26B3A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+              </svg>
+              {aiLoading ? "Thinking…" : "AI summary"}
+            </button>
+          )}
+
+          {aiError && <p className="text-[#E5484D] text-[14px] text-center mt-2">{aiError}</p>}
+
+          {aiSummary && (
+            <div className="bg-[#F5F5F5] rounded-[22px] p-4">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F26B3A]">AI summary</p>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={generateAiSummary}
+                    disabled={aiLoading}
+                    className="h-8 px-3 rounded-full text-[13px] font-medium text-black/55 disabled:opacity-50"
+                  >
+                    {aiLoading ? "Thinking…" : "Redo"}
+                  </button>
+                  <button
+                    onClick={copySummary}
+                    title="Copy summary"
+                    className="h-8 px-3 rounded-full bg-white text-[13px] font-semibold"
+                  >
+                    {summaryCopied ? "Copied" : "Copy"}
+                  </button>
                 </div>
               </div>
-
-              {summary.topExercises.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                  {summary.topExercises.map(([name, count]) => (
-                    <span
-                      key={name}
-                      className="bg-black text-white text-[calc((10/12)*var(--base-font-size))] font-semibold px-2.5 py-1 rounded-full capitalize"
-                    >
-                      {name} × {count}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <button
-                onClick={generateAiSummary}
-                disabled={aiLoading}
-                className="w-full flex items-center justify-center gap-1.5 border border-black/10 rounded-xl px-4 py-2.5 text-[calc((12/12)*var(--base-font-size))] font-semibold bg-white text-black shadow-hard-sm transition-all hover:bg-[#FF6A00] hover:text-white disabled:opacity-50"
-              >
-                {aiLoading ? "thinking..." : "ai summary"}
-              </button>
-
-              {aiError && (
-                <p className="text-red-500 text-[calc((11/12)*var(--base-font-size))] font-bold text-center mt-2">{aiError}</p>
-              )}
-
-              {aiSummary && (
-                <div className="mt-3 bg-white text-black border border-black/10 rounded-xl p-4">
-                  <div className="flex justify-between items-start gap-2 mb-1">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-black/40">{summaryLabel}</p>
-                    <button
-                      onClick={copySummary}
-                      title="Copy summary"
-                      className={`flex items-center justify-center w-7 h-7 shrink-0 transition-all active:scale-90 ${
-                        summaryCopied ? "text-[#CAFF00]" : "text-[#FF6A00] opacity-50 hover:opacity-100"
-                      }`}
-                    >
-                      {summaryCopied ? (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12"></polyline>
-                        </svg>
-                      ) : (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                      )}
-                    </button>
-                  </div>
-                  <div className="text-[calc((12/12)*var(--base-font-size))] font-bold leading-relaxed">
-                    <FormattedSummary text={aiSummary} />
-                  </div>
-                </div>
-              )}
-            </>
+              <div className="text-[15px] leading-relaxed text-[#111]">
+                <FormattedSummary text={aiSummary} />
+              </div>
+            </div>
           )}
-    </Section>
+        </>
+      )}
+    </div>
     </>
   );
 }

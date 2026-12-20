@@ -1,8 +1,20 @@
 "use client";
 import { useState, useMemo } from "react";
-import Section from "@/components/ui/Section";
 import { dateKey, getLastSessionForPattern, compareToLastSession, MOVEMENT_PATTERNS } from "@/lib/workoutLog";
 
+const ORANGE = "#F26B3A";
+
+function setText(s) {
+  return s.weight ? `${s.weight} × ${s.reps}` : `${s.reps} reps`;
+}
+
+const DIRECTION = {
+  up: { label: "Up", style: { background: ORANGE, color: "#fff" } },
+  down: { label: "Down", style: { background: "#E4E4E4", color: "rgba(0,0,0,0.55)" } },
+  same: { label: "Same", style: { background: "#111", color: "#fff" } },
+};
+
+// Pick a movement pattern to see the last session that trained it, next to today's sets
 export default function LastTimeLookup({ log }) {
   const [pattern, setPattern] = useState(null);
   const todayKey = useMemo(() => dateKey(new Date()), []);
@@ -15,72 +27,59 @@ export default function LastTimeLookup({ log }) {
     : null;
 
   return (
-    <Section label="last time">
-      <div className="flex flex-wrap gap-1.5 mb-3">
-        {MOVEMENT_PATTERNS.map(g => (
-          <button
-            key={g}
-            onClick={() => setPattern(p => (p === g ? null : g))}
-            className={`px-2.5 py-1 rounded-lg text-[9px] font-semibold uppercase border border-black/10 transition-all ${
-              pattern === g ? "bg-[#FF6A00] text-white" : "bg-white text-black"
-            }`}
-          >
-            {g}
-          </button>
-        ))}
+    <div className="mt-8">
+      <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111] mb-1">Last time</p>
+      <p className="text-[13px] text-black/45 mb-3">When you last trained a movement, and how today compares.</p>
+
+      <div className="flex flex-wrap gap-2 mb-3">
+        {MOVEMENT_PATTERNS.map(g => {
+          const on = pattern === g;
+          return (
+            <button
+              key={g}
+              onClick={() => setPattern(p => (p === g ? null : g))}
+              className="h-10 px-4 rounded-full text-[14px] font-medium capitalize transition-colors"
+              style={on ? { background: "#111", color: "#fff" } : { background: "#F5F5F5", color: "#111" }}
+            >
+              {g}
+            </button>
+          );
+        })}
       </div>
 
-      {!pattern ? (
-        <p className="text-[calc((12/12)*var(--base-font-size))] font-bold text-black/30 py-1">
-          pick a movement pattern to see when you last trained it.
-        </p>
-      ) : !result ? (
-        <p className="text-[calc((12/12)*var(--base-font-size))] font-bold text-black/30 py-1">
-          nothing logged as {pattern} yet.
-        </p>
-      ) : (
-        <>
-          <p className="text-[calc((10/12)*var(--base-font-size))] font-semibold uppercase tracking-[0.12em] text-black/40 mb-2">
-            {label}
-          </p>
-          <div className="flex flex-col gap-2">
-            {comparison.map((c, i) => (
-              <div key={i} className="bg-[#FFFFFF] border border-black/20 rounded-xl px-3 py-2.5">
+      {pattern && !result && (
+        <div className="bg-[#F5F5F5] rounded-[22px] p-5">
+          <p className="text-[15px] text-black/45">Nothing logged as <span className="capitalize">{pattern}</span> yet.</p>
+        </div>
+      )}
+
+      {result && (
+        <div className="bg-[#F5F5F5] rounded-[22px] px-4 pt-4 pb-1">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45 mb-1">{label}</p>
+          {comparison.map((c, i) => {
+            const dir = c.direction ? DIRECTION[c.direction] : null;
+            return (
+              <div key={i} className={`py-3 ${i > 0 ? "border-t border-black/[0.06]" : ""}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-black text-[calc((13/12)*var(--base-font-size))] capitalize truncate">
-                    {c.exercise}
-                  </p>
-                  {c.direction && (
-                    <span
-                      className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-md shrink-0 ${
-                        c.direction === "up"
-                          ? "bg-[#FF6A00] text-white"
-                          : c.direction === "down"
-                          ? "bg-black/10 text-black/50"
-                          : "bg-black text-white"
-                      }`}
-                    >
-                      {c.direction}
-                    </span>
-                  )}
+                  <p className="text-[16px] font-semibold capitalize truncate">{c.exercise}</p>
+                  {dir && <span className="h-6 px-2.5 rounded-full text-[12px] font-semibold flex items-center shrink-0" style={dir.style}>{dir.label}</span>}
                 </div>
-                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[calc((10/12)*var(--base-font-size))] font-bold text-black/50">
-                  <span>{c.last.weight ? `${c.last.weight}kg × ${c.last.reps}` : `${c.last.reps} reps`}</span>
-                  {c.today && (
+                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[14px] tabular-nums">
+                  <span className="text-black/50">{setText(c.last)}</span>
+                  {c.today ? (
                     <>
-                      <span className="text-black/20">→</span>
-                      <span className="text-black">
-                        {c.today.weight ? `${c.today.weight}kg × ${c.today.reps}` : `${c.today.reps} reps`}
-                      </span>
+                      <span className="text-black/25">→</span>
+                      <span className="font-semibold">{setText(c.today)}</span>
                     </>
+                  ) : (
+                    !c.loggedToday && <span className="text-black/35">· not logged today</span>
                   )}
-                  {!c.loggedToday && <span className="text-black/30">· not logged today yet</span>}
                 </div>
               </div>
-            ))}
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
-    </Section>
+    </div>
   );
 }
