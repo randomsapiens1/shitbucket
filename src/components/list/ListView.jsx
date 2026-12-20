@@ -154,10 +154,9 @@ export default function ListView({
         >
           <SortableContext items={filtered.map(i => i.id)} strategy={verticalListSortingStrategy}>
             <div className="flex flex-col gap-2">
-              {filtered.map((idea, i) => (
+              {filtered.map(idea => (
                 <IdeaCard
                   key={idea.id}
-                  index={i}
                   idea={idea}
                   onClick={() => onSelectIdea(idea.id)}
                   onPin={(pinned) => onUpdateIdea(idea.id, (i) => { i.pinned = pinned; })}

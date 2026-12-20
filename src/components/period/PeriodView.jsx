@@ -19,7 +19,7 @@ import { useSlideDirection } from "@/lib/motion";
 
 const INK = "#111111";
 const ROSE = PHASE_STYLES.period.color;
-const CARD = "bg-[#F5F5F5] rounded-[22px] sb-rise";
+const CARD = "bg-[#F5F5F5] rounded-[22px]";
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45";
 const PRIMARY = "w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold sb-press active:opacity-90 disabled:opacity-30 disabled:active:scale-100";
 
@@ -137,7 +137,7 @@ function NextPeriodCard({ info }) {
       <div className="relative mx-auto my-3 w-[118px] h-[118px]">
         <svg viewBox="0 0 100 100" className="w-full h-full" style={{ transform: "rotate(135deg)" }}>
           <circle cx="50" cy="50" r={r} fill="none" stroke="#E4E4E4" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${arc} ${circumference}`} />
-          <circle className="sb-ring" cx="50" cy="50" r={r} fill="none" stroke={info.late || info.kind === "period" ? ROSE : INK} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${arc * ratio} ${circumference}`} />
+          <circle cx="50" cy="50" r={r} fill="none" stroke={info.late || info.kind === "period" ? ROSE : INK} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${arc * ratio} ${circumference}`} />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[26px] font-bold tracking-[-0.04em] tabular-nums leading-none">{big}</span>

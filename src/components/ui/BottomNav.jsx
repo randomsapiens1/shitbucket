@@ -68,7 +68,7 @@ export default function BottomNav({ current, badges = {}, onNavigate, actionsOpe
 
       <div
         className="fixed left-0 right-0 z-40 px-4 pointer-events-none"
-        style={{ bottom: "calc(12px + env(safe-area-inset-bottom))", transform: "translateZ(0)", willChange: "transform", viewTransitionName: "bottom-nav" }}
+        style={{ bottom: "calc(12px + env(safe-area-inset-bottom))", transform: "translateZ(0)", willChange: "transform" }}
       >
         <div className="max-w-xl mx-auto relative">
           {/* Quick action grid */}

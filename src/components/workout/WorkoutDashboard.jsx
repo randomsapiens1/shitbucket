@@ -7,7 +7,7 @@ import { useQuickAction } from "@/lib/quickActions";
 import { useSlideDirection } from "@/lib/motion";
 
 const INK = "#111111";
-const CARD = "bg-[#F5F5F5] rounded-[22px] sb-rise";
+const CARD = "bg-[#F5F5F5] rounded-[22px]";
 const ORANGE = "#F26B3A";
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45";
 
@@ -218,8 +218,8 @@ function MovementBars({ log, weekKeys }) {
               <div className="w-full flex-1 rounded-full bg-[#E4E4E4] relative overflow-hidden">
                 {n > 0 && (
                   <div
-                    className="absolute bottom-0 left-0 right-0 rounded-full sb-grow-y"
-                    style={{ height: `${Math.max(0.12, n / max) * 100}%`, background: ORANGE, animationDelay: `${120 + i * 40}ms`, transition: "height 0.7s var(--ease-calm)" }}
+                    className="absolute bottom-0 left-0 right-0 rounded-full"
+                    style={{ height: `${Math.max(0.12, n / max) * 100}%`, background: ORANGE, transition: "height 0.7s var(--ease-calm)" }}
                   />
                 )}
               </div>

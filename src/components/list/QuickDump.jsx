@@ -27,11 +27,6 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
     .filter(t => t.toLowerCase().includes(tagInput.toLowerCase()) && !tags.includes(t))
     .slice(0, 5);
 
-  useEffect(() => {
-    // Auto-focus the textarea on mount for speed
-    if (ref.current) ref.current.focus();
-  }, []);
-
   // "Dump" quick action from the bottom bar
   useQuickAction("dump", () => {
     ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });

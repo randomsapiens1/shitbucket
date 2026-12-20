@@ -3,7 +3,7 @@ import { timeAgo, formatCountdown } from "@/lib/utils";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-export default memo(function IdeaCard({ idea, onClick, onPin, userId, index = 0 }) {
+export default memo(function IdeaCard({ idea, onClick, onPin, userId }) {
   const tasksDone  = (idea.tasks || []).filter(t => t.done).length;
   const tasksTotal = (idea.tasks || []).length;
 
@@ -32,9 +32,7 @@ export default memo(function IdeaCard({ idea, onClick, onPin, userId, index = 0 
     <div ref={setNodeRef} style={style} className="relative">
       <button
         onClick={onClick}
-        // Cards settle in one after another (only the first screenful is staggered)
-        style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}
-        className={`sb-rise sb-press w-full text-left rounded-[22px] bg-[#F5F5F5] pl-3 pr-12 py-4 active:bg-[#EEEEEE] ${
+        className={`sb-press w-full text-left rounded-[22px] bg-[#F5F5F5] pl-3 pr-12 py-4 active:bg-[#EEEEEE] ${
           idea.optimistic ? "opacity-60" : ""
         } ${isDragging ? "shadow-[0_8px_24px_rgba(0,0,0,0.12)] bg-white" : ""}`}
       >

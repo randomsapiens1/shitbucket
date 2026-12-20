@@ -22,6 +22,7 @@ import WorkoutDashboard from "@/components/workout/WorkoutDashboard";
 import ExerciseSheet from "@/components/workout/ExerciseSheet";
 import RingCard from "@/components/workout/RingCard";
 import { useQuickAction } from "@/lib/quickActions";
+import { useFadeOnChange } from "@/lib/motion";
 
 // How long to wait after the last edit before pushing a Telegram backup,
 // so a burst of set-logging doesn't spam the chat with one message per set.
@@ -141,6 +142,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
   // Exercise sheet: closed (null), adding ("new"), or editing an entry (its id)
   const [sheet, setSheet] = useState(null);
   const [showAllPRs, setShowAllPRs] = useState(false);
+  const dayFade = useFadeOnChange(selected);
   // "Exercise" quick action from the bottom bar: log on today
   useQuickAction("exercise", () => { setSelected(dateKey(new Date())); setSheet("new"); });
 
@@ -373,7 +375,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-1 min-w-0">
             <DayArrow dir={-1} onClick={() => selectDay(addDays(selected, -1))} />
-            <p key={selected} className="flex items-baseline gap-2 min-w-0 px-1 sb-fade-in">
+            <p key={selected} className={`flex items-baseline gap-2 min-w-0 px-1 ${dayFade}`}>
               <span className="text-[20px] font-bold tracking-[-0.02em] text-[#111] shrink-0">{selected === todayKey ? "Today" : selectedWeekday}</span>
               <span className="text-[14px] text-black/45 truncate">{selectedShort}</span>
             </p>
@@ -389,7 +391,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
           </div>
         </div>
 
-        <div key={selected} className="sb-fade-in">
+        <div key={selected} className={dayFade}>
           {selectedEntries.length === 0 && (
             <p className="text-[15px] text-black/40 mb-4">
               {selected === todayKey ? "Nothing logged yet today." : "Nothing logged this day."}
@@ -403,7 +405,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
                   key={e.id}
                   onClick={() => setSheet(e.id)}
                   style={{ animationDelay: `${i * 45}ms` }}
-                  className="sb-rise sb-press w-full text-left bg-[#F5F5F5] rounded-[20px] px-4 py-3.5 active:bg-[#EEEEEE]"
+                  className="sb-press w-full text-left bg-[#F5F5F5] rounded-[20px] px-4 py-3.5 active:bg-[#EEEEEE]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[16px] font-semibold capitalize truncate">{e.exercise}</p>
