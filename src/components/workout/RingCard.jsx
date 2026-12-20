@@ -26,7 +26,7 @@ export default function RingCard({ label, value, previous, unit, thisLabel, prev
         <svg viewBox="0 0 100 100" className="w-full h-full" style={{ transform: "rotate(135deg)" }}>
           <circle cx="50" cy="50" r={r} fill="none" stroke="#E4E4E4" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${arc} ${circumference}`} />
           {filled > 0 && (
-            <circle cx="50" cy="50" r={r} fill="none" stroke={ratio >= 1 ? ORANGE : INK} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${filled} ${circumference}`} />
+            <circle className="sb-ring" cx="50" cy="50" r={r} fill="none" stroke={ratio >= 1 ? ORANGE : INK} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${filled} ${circumference}`} style={{ transition: "stroke-dasharray 0.9s var(--ease-calm), stroke 0.6s var(--ease-calm)" }} />
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">

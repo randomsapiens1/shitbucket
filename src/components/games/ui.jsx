@@ -5,7 +5,7 @@ export const INK = "#111111";
 export const ACCENT = "#F26B3A";
 export const CARD = "bg-[#F5F5F5] rounded-[22px]";
 export const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45";
-export const PRIMARY = "w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold active:opacity-90 disabled:opacity-30";
+export const PRIMARY = "w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold sb-press active:opacity-90 disabled:opacity-30 disabled:active:scale-100";
 
 // Page that slides up over everything, with a pinned footer
 export function FullScreen({ open, title, subtitle, onClose, footer, children }) {
@@ -19,7 +19,7 @@ export function FullScreen({ open, title, subtitle, onClose, footer, children })
   return (
     <div className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
       <div
-        className={`absolute inset-0 bg-white flex flex-col transition-transform duration-300 ease-out ${open ? "translate-y-0" : "translate-y-full"}`}
+        className={`absolute inset-0 bg-white flex flex-col transition-transform duration-500 ease-[var(--ease-calm)] ${open ? "translate-y-0" : "translate-y-full"}`}
         style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="w-full max-w-xl mx-auto flex-1 flex flex-col min-h-0 text-[#111]">

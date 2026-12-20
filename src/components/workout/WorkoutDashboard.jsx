@@ -4,9 +4,10 @@ import { dateKey, getWeekDates, summarizeLog, isDateKey, WEEKDAY_LABELS, MOVEMEN
 import { getCycleInfo, PHASE_STYLES } from "@/lib/cycle";
 import PageHeader from "@/components/ui/PageHeader";
 import { useQuickAction } from "@/lib/quickActions";
+import { useSlideDirection } from "@/lib/motion";
 
 const INK = "#111111";
-const CARD = "bg-[#F5F5F5] rounded-[22px]";
+const CARD = "bg-[#F5F5F5] rounded-[22px] sb-rise";
 const ORANGE = "#F26B3A";
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45";
 
@@ -24,9 +25,11 @@ function dayVolume(log, key) {
 // ── Week of day circles (Sat–Fri) ─────────────────────────────────────────
 function WeekCircles({ weekKeys, log, selected, todayKey, onSelect }) {
   const touchX = useRef(null);
+  const slide = useSlideDirection(weekKeys[0]);
   return (
     <div
-      className="grid grid-cols-7 gap-1.5 mb-4 select-none"
+      key={weekKeys[0]}
+      className={`grid grid-cols-7 gap-1.5 mb-4 select-none ${slide}`}
       onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touchX.current === null) return;
@@ -51,7 +54,7 @@ function WeekCircles({ weekKeys, log, selected, todayKey, onSelect }) {
           <button key={key} onClick={() => !future && onSelect(key)} disabled={future} className="flex flex-col items-center gap-1.5">
             <span className="text-[10px] font-medium text-black/45">{WEEKDAY_LABELS[i]}</span>
             <span
-              className="w-full aspect-square max-w-[46px] rounded-full flex items-center justify-center text-[14px] font-semibold tabular-nums transition-colors"
+              className="w-full aspect-square max-w-[46px] rounded-full flex items-center justify-center text-[14px] font-semibold tabular-nums transition-colors duration-500"
               style={style}
             >
               {Number(key.slice(8))}
@@ -207,7 +210,7 @@ function MovementBars({ log, weekKeys }) {
         Sets by movement
       </p>
       <div className="flex-1 grid grid-cols-8 gap-[4px] items-end min-h-[86px]">
-        {MOVEMENT_PATTERNS.map(p => {
+        {MOVEMENT_PATTERNS.map((p, i) => {
           const n = counts[p];
           return (
             <div key={p} className="h-full flex flex-col items-center justify-end gap-1" title={`${p}: ${n} sets`}>
@@ -215,8 +218,8 @@ function MovementBars({ log, weekKeys }) {
               <div className="w-full flex-1 rounded-full bg-[#E4E4E4] relative overflow-hidden">
                 {n > 0 && (
                   <div
-                    className="absolute bottom-0 left-0 right-0 rounded-full"
-                    style={{ height: `${Math.max(0.12, n / max) * 100}%`, background: ORANGE }}
+                    className="absolute bottom-0 left-0 right-0 rounded-full sb-grow-y"
+                    style={{ height: `${Math.max(0.12, n / max) * 100}%`, background: ORANGE, animationDelay: `${120 + i * 40}ms`, transition: "height 0.7s var(--ease-calm)" }}
                   />
                 )}
               </div>

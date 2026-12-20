@@ -11,6 +11,7 @@ import SettingsView from "@/components/detail/SettingsView";
 import PeriodView from "@/components/period/PeriodView";
 import BottomNav from "@/components/ui/BottomNav";
 import { requestQuickAction } from "@/lib/quickActions";
+import { withViewTransition } from "@/lib/motion";
 import { dateKey } from "@/lib/workoutLog";
 import { getPeriodOn, getDayLog } from "@/lib/cycle";
 import { arrayMove } from "@dnd-kit/sortable";
@@ -473,9 +474,12 @@ export default function Bucket({ onLogout, userId }) {
     }
   }, [view, activeId]);
 
-  const handleSelectIdea = useCallback((id) => { 
-    setActiveId(id); 
-    setView("detail"); 
+  const handleSelectIdea = useCallback((id) => {
+    withViewTransition(() => {
+      setActiveId(id);
+      setView("detail");
+      window.scrollTo(0, 0);
+    });
   }, []);
 
   const handlePinIdea = useCallback((id, pinned) => {
@@ -510,13 +514,15 @@ export default function Bucket({ onLogout, userId }) {
 
 
   const handleNavigate = useCallback((section, opts = {}) => {
-    if (section === "dump") { setView("list"); setActiveId(null); setFilterTag(opts.tag || null); setSearchQuery(""); }
-    else if (section === "period") { setView("period"); setActiveId(null); }
-    else {
-      const target = section === "workout" ? workoutIdea : section === "games" ? gamesIdea : null;
-      if (target) { setActiveId(target.id); setView("detail"); }
-    }
-    window.scrollTo(0, 0);
+    withViewTransition(() => {
+      if (section === "dump") { setView("list"); setActiveId(null); setFilterTag(opts.tag || null); setSearchQuery(""); }
+      else if (section === "period") { setView("period"); setActiveId(null); }
+      else {
+        const target = section === "workout" ? workoutIdea : section === "games" ? gamesIdea : null;
+        if (target) { setActiveId(target.id); setView("detail"); }
+      }
+      window.scrollTo(0, 0);
+    });
   }, [workoutIdea, gamesIdea]);
 
   if (loading) return <LoadingScreen />;
@@ -530,7 +536,7 @@ export default function Bucket({ onLogout, userId }) {
   };
 
   function handleQuickAction(key) {
-    if (key === "settings") { setView("settings"); setActiveId(null); return; }
+    if (key === "settings") { withViewTransition(() => { setView("settings"); setActiveId(null); window.scrollTo(0, 0); }); return; }
     if (key === "update") { forceUpdate(); return; }
     const section = { dump: "dump", search: "dump", exercise: "workout", weight: "workout", checkin: "period", "new-game": "games" }[key];
     handleNavigate(section);
@@ -539,7 +545,10 @@ export default function Bucket({ onLogout, userId }) {
 
   return (
     <>
-      {renderView()}
+      {/* Each screen fades in when you switch to it */}
+      <div key={`${view}:${activeId || ""}`} className="sb-page-in">
+        {renderView()}
+      </div>
       {/* Room for the floating bar */}
       <div aria-hidden style={{ height: "calc(88px + env(safe-area-inset-bottom))" }} />
       <BottomNav

@@ -128,7 +128,7 @@ export default function ExerciseSheet({ open, entry, log, selected, knownExercis
     <div className={`fixed inset-0 z-50 ${open ? "pointer-events-auto" : "pointer-events-none"}`} aria-hidden={!open}>
       {/* Full-screen page that slides up */}
       <div
-        className={`absolute inset-0 bg-white flex flex-col transition-transform duration-300 ease-out ${
+        className={`absolute inset-0 bg-white flex flex-col transition-transform duration-500 ease-[var(--ease-calm)] ${
           open ? "translate-y-0" : "translate-y-full"
         }`}
         style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}

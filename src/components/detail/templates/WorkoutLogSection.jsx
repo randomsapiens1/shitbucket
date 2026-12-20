@@ -373,7 +373,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-1 min-w-0">
             <DayArrow dir={-1} onClick={() => selectDay(addDays(selected, -1))} />
-            <p className="flex items-baseline gap-2 min-w-0 px-1">
+            <p key={selected} className="flex items-baseline gap-2 min-w-0 px-1 sb-fade-in">
               <span className="text-[20px] font-bold tracking-[-0.02em] text-[#111] shrink-0">{selected === todayKey ? "Today" : selectedWeekday}</span>
               <span className="text-[14px] text-black/45 truncate">{selectedShort}</span>
             </p>
@@ -389,49 +389,52 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
           </div>
         </div>
 
-        {selectedEntries.length === 0 && (
-          <p className="text-[15px] text-black/40 mb-4">
-            {selected === todayKey ? "Nothing logged yet today." : "Nothing logged this day."}
-          </p>
-        )}
+        <div key={selected} className="sb-fade-in">
+          {selectedEntries.length === 0 && (
+            <p className="text-[15px] text-black/40 mb-4">
+              {selected === todayKey ? "Nothing logged yet today." : "Nothing logged this day."}
+            </p>
+          )}
 
-        {selectedEntries.length > 0 && (
-          <div className="flex flex-col gap-2 mb-4">
-            {selectedEntries.map(e => (
-              <button
-                key={e.id}
-                onClick={() => setSheet(e.id)}
-                className="w-full text-left bg-[#F5F5F5] rounded-[20px] px-4 py-3.5 active:bg-[#EEEEEE] transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[16px] font-semibold capitalize truncate">{e.exercise}</p>
-                  {e.category && (
-                    <span className="shrink-0 text-[12px] font-medium capitalize text-black/45">{e.category}</span>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {e.sets.map((st, i) => {
-                    const isPR = st.weight && estimateOneRepMax(st.weight, st.reps) > (priorBests[e.exercise] || 0);
-                    return (
-                      <span
-                        key={i}
-                        className="text-[13px] font-semibold tabular-nums px-2.5 py-1 rounded-full"
-                        style={isPR ? { background: "#F26B3A", color: "#fff" } : { background: "#fff", color: "#111" }}
-                      >
-                        {isPR && "PR · "}
-                        {st.weight ? `${st.weight} × ${st.reps}` : `${st.reps} reps`}
-                      </span>
-                    );
-                  })}
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
+          {selectedEntries.length > 0 && (
+            <div className="flex flex-col gap-2 mb-4">
+              {selectedEntries.map((e, i) => (
+                <button
+                  key={e.id}
+                  onClick={() => setSheet(e.id)}
+                  style={{ animationDelay: `${i * 45}ms` }}
+                  className="sb-rise sb-press w-full text-left bg-[#F5F5F5] rounded-[20px] px-4 py-3.5 active:bg-[#EEEEEE]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[16px] font-semibold capitalize truncate">{e.exercise}</p>
+                    {e.category && (
+                      <span className="shrink-0 text-[12px] font-medium capitalize text-black/45">{e.category}</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {e.sets.map((st, i) => {
+                      const isPR = st.weight && estimateOneRepMax(st.weight, st.reps) > (priorBests[e.exercise] || 0);
+                      return (
+                        <span
+                          key={i}
+                          className="text-[13px] font-semibold tabular-nums px-2.5 py-1 rounded-full"
+                          style={isPR ? { background: "#F26B3A", color: "#fff" } : { background: "#fff", color: "#111" }}
+                        >
+                          {isPR && "PR · "}
+                          {st.weight ? `${st.weight} × ${st.reps}` : `${st.reps} reps`}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         <button
           onClick={() => setSheet("new")}
-          className="w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold flex items-center justify-center gap-2 active:opacity-90"
+          className="sb-press w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold flex items-center justify-center gap-2 active:opacity-90"
         >
           <span className="text-[20px] leading-none -mt-0.5">+</span> Add exercise
         </button>

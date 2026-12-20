@@ -15,12 +15,13 @@ import PageHeader from "@/components/ui/PageHeader";
 import RemindersRow from "@/components/period/RemindersRow";
 import CheckInSheet from "@/components/period/CheckInSheet";
 import { useQuickAction } from "@/lib/quickActions";
+import { useSlideDirection } from "@/lib/motion";
 
 const INK = "#111111";
 const ROSE = PHASE_STYLES.period.color;
-const CARD = "bg-[#F5F5F5] rounded-[22px]";
+const CARD = "bg-[#F5F5F5] rounded-[22px] sb-rise";
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45";
-const PRIMARY = "w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold active:opacity-90 disabled:opacity-30";
+const PRIMARY = "w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold sb-press active:opacity-90 disabled:opacity-30 disabled:active:scale-100";
 
 function shortDate(key) {
   return new Date(`${key}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -34,9 +35,11 @@ function weekdayDate(key) {
 function WeekCircles({ selected, today, cycle, onSelect }) {
   const touchX = useRef(null);
   const keys = getWeekDates(new Date(`${selected}T00:00:00`)).map(dateKey);
+  const slide = useSlideDirection(keys[0]);
   return (
     <div
-      className="grid grid-cols-7 gap-1.5 mb-4 select-none"
+      key={keys[0]}
+      className={`grid grid-cols-7 gap-1.5 mb-4 select-none ${slide}`}
       onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touchX.current === null) return;
@@ -58,7 +61,7 @@ function WeekCircles({ selected, today, cycle, onSelect }) {
           <button key={key} onClick={() => onSelect(key)} className="flex flex-col items-center gap-1.5">
             <span className="text-[10px] font-medium text-black/45">{WEEKDAY_LABELS[i]}</span>
             <span
-              className="w-full aspect-square max-w-[46px] rounded-full flex items-center justify-center text-[14px] font-semibold tabular-nums transition-colors relative"
+              className="w-full aspect-square max-w-[46px] rounded-full flex items-center justify-center text-[14px] font-semibold tabular-nums transition-colors duration-500 relative"
               style={style}
             >
               {Number(key.slice(8))}
@@ -134,7 +137,7 @@ function NextPeriodCard({ info }) {
       <div className="relative mx-auto my-3 w-[118px] h-[118px]">
         <svg viewBox="0 0 100 100" className="w-full h-full" style={{ transform: "rotate(135deg)" }}>
           <circle cx="50" cy="50" r={r} fill="none" stroke="#E4E4E4" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${arc} ${circumference}`} />
-          <circle cx="50" cy="50" r={r} fill="none" stroke={info.late || info.kind === "period" ? ROSE : INK} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${arc * ratio} ${circumference}`} />
+          <circle className="sb-ring" cx="50" cy="50" r={r} fill="none" stroke={info.late || info.kind === "period" ? ROSE : INK} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${arc * ratio} ${circumference}`} />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[26px] font-bold tracking-[-0.04em] tabular-nums leading-none">{big}</span>
