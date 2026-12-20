@@ -8,7 +8,7 @@
   "navigationColor": "#FFF8EE",
   "backgroundColor": "#FFF8EE",
   "enableNotifications": true,
-  "startUrl": "/",
+  "startUrl": "/app",
   "iconUrl": "https://www.shitbucket.fyi/logo-shitBucket-day.png",
   "signingKey": {
     "path": "./android.keystore",

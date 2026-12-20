@@ -1,4 +1,3 @@
-import SWRegistration from "@/components/ui/SWRegistration";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PHProvider } from "./providers";
@@ -93,7 +92,6 @@ export default function RootLayout({ children }) {
           {children}
           <Analytics />
           <SpeedInsights />
-          <SWRegistration />
         </PHProvider>
       </body>
     </html>

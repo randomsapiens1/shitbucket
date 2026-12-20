@@ -3,7 +3,7 @@
   "name": "ShitBucket — Dump your ideas, let them brew.",
   "short_name": "ShitBucket",
   "description": "The place for your unfinished thoughts, shower ideas, and browser tabs.",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#FFF8EE",
@@ -26,7 +26,7 @@
   ],
 
   "share_target": {
-    "action": "/",
+    "action": "/app",
     "method": "GET",
     "params": {
       "title": "title",

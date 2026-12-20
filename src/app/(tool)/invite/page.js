@@ -47,7 +47,7 @@ function InviteContent() {
     setError("");
     try {
       await acceptCollabInvite(token);
-      router.push("/");
+      router.push("/app");
     } catch (e) {
       setError(e.message || "Failed to join. Try again.");
       setJoining(false);
@@ -85,7 +85,7 @@ function InviteContent() {
         <p className="font-bold text-black/40 text-[calc((14/12)*var(--base-font-size))] text-center">
           this invite doesn&apos;t exist or has already been used.
         </p>
-        <a href="/" className="text-[#FF6A00] font-extrabold text-[calc((13/12)*var(--base-font-size))] underline">
+        <a href="/app" className="text-[#FF6A00] font-extrabold text-[calc((13/12)*var(--base-font-size))] underline">
           go to shitbucket
         </a>
       </div>

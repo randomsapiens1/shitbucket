@@ -26,20 +26,20 @@ export default function Home() {
           // If refresh token is invalid, we must clear and logout
           if (error.message.includes("refresh_token") || error.status === 400) {
             localStorage.removeItem("shitbucket-auth");
-            router.push("/about");
+            router.replace("/login");
             return;
           }
         }
         setSession(session);
         setLoading(false);
         if (!session) {
-          router.push("/about");
+          router.replace("/login");
         }
       })
       .catch((err) => {
         console.error("Catastrophic auth error:", err);
         setLoading(false);
-        router.push("/about");
+        router.replace("/login");
       });
 
     // Listen for auth changes
@@ -49,7 +49,7 @@ export default function Home() {
         if (event === "SIGNED_IN") {
           setLoading(false);
         } else if (event === "SIGNED_OUT") {
-          router.push("/about");
+          router.replace("/login");
         }
       }
     );
@@ -59,7 +59,7 @@ export default function Home() {
 
   const handleLogout = useCallback(() => {
     setSession(null);
-    router.push("/about");
+    router.replace("/login");
   }, [router]);
 
   if (!mounted || loading) return <LoadingScreen />;
