@@ -5,7 +5,6 @@ import SortDropdown from "@/components/ui/SortDropdown";
 import QuickDump from "@/components/list/QuickDump";
 import TagFilter from "@/components/list/TagFilter";
 import IdeaCard from "@/components/list/IdeaCard";
-import ManifestoWindow from "@/components/ui/ManifestoWindow";
 import PageHeader from "@/components/ui/PageHeader";
 import {
   DndContext,
@@ -45,7 +44,6 @@ export default function ListView({
   onRetry,
   onOpenMenu,
 }) {
-  const [showManifesto, setShowManifesto] = useState(false);
   const searchRef = useRef(null);
   // "Search" quick action from the bottom bar
   useQuickAction("search", () => searchRef.current?.focus());
@@ -72,13 +70,6 @@ export default function ListView({
       {/* Header */}
       <div className="px-4" style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}>
         <PageHeader title="ShitBucket" onOpenNav={onOpenMenu} logo />
-        <button
-          onClick={() => setShowManifesto(true)}
-          className="-mt-3 mb-4 text-[14px] text-black/45 flex items-center gap-1.5"
-        >
-          {ideas.length} {ideas.length === 1 ? "idea" : "ideas"} in the pile
-          <span className="w-4 h-4 rounded-full bg-[#F0F0F0] text-[10px] font-semibold text-black/50 flex items-center justify-center">?</span>
-        </button>
       </div>
 
       {/* Error state */}
@@ -178,9 +169,6 @@ export default function ListView({
         </DndContext>
       </div>
 
-      {showManifesto && (
-        <ManifestoWindow onClose={() => setShowManifesto(false)} />
-      )}
 
     </div>
   );
