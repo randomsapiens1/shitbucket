@@ -9,7 +9,10 @@ import ListView from "@/components/list/ListView";
 import DetailView from "@/components/detail/DetailView";
 import SettingsView from "@/components/detail/SettingsView";
 import PeriodView from "@/components/period/PeriodView";
-import HamburgerMenu from "@/components/ui/HamburgerMenu";
+import BottomNav from "@/components/ui/BottomNav";
+import { requestQuickAction } from "@/lib/quickActions";
+import { dateKey } from "@/lib/workoutLog";
+import { getPeriodOn, getDayLog } from "@/lib/cycle";
 import { arrayMove } from "@dnd-kit/sortable";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 
@@ -113,9 +116,24 @@ export default function Bucket({ onLogout, userId }) {
     localStorage.setItem("shitbucket-font-size", fontSize.toString());
   }, [fontSize]);
 
-  // Sync state to URL
+  // Screens live in browser history (?view=…&id=…), so the phone's back gesture,
+  // Android's back button and the edge swipe below all step back through them.
+  const lastQuery = useRef(searchParams.toString());
+  const historyDepth = useRef(0);
+
+  // URL changed from outside (back/forward): follow it
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
+    const q = searchParams.toString();
+    if (q === lastQuery.current) return;
+    lastQuery.current = q;
+    setView(searchParams.get("view") || "list");
+    setActiveId(searchParams.get("id"));
+    historyDepth.current = Math.max(0, historyDepth.current - 1);
+  }, [searchParams]);
+
+  // Screen changed in the app: add a history entry
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
     if (view === "list") {
       params.delete("view");
       params.delete("id");
@@ -124,15 +142,49 @@ export default function Bucket({ onLogout, userId }) {
       if (activeId) params.set("id", activeId);
       else params.delete("id");
     }
-    
     const newQuery = params.toString();
-    const currentQuery = searchParams.toString();
-    
-    if (newQuery !== currentQuery) {
-      const url = newQuery ? `${pathname}?${newQuery}` : pathname;
-      router.replace(url, { scroll: false });
+    if (newQuery === lastQuery.current) return;
+    lastQuery.current = newQuery;
+    historyDepth.current += 1;
+    router.push(newQuery ? `${pathname}?${newQuery}` : pathname, { scroll: false });
+  }, [view, activeId, pathname, router]);
+
+  // Go back one screen; if there's no earlier screen in this session, go home
+  const goBack = useCallback(() => {
+    if (historyDepth.current > 0) router.back();
+    else { setView("list"); setActiveId(null); }
+  }, [router]);
+
+  // Swipe right from the left edge to go back (iOS home-screen apps have no back gesture)
+  const menuOpenRef = useRef(false);
+  useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
+  useEffect(() => {
+    // Safari and Chrome tabs already have their own back swipe; only the installed app needs this
+    const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    if (!installed) return;
+    let start = null;
+    function onStart(e) {
+      const t = e.touches[0];
+      start = t.clientX < 28 ? { x: t.clientX, y: t.clientY } : null;
     }
-  }, [view, activeId, pathname, router, searchParams]);
+    function onEnd(e) {
+      if (!start) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x, dy = Math.abs(t.clientY - start.y);
+      start = null;
+      if (dx < 80 || dy > 60) return;
+      if (menuOpenRef.current) { setMenuOpen(false); return; }
+      // A full-screen form is open (it locks page scroll): leave it to its own close button
+      if (document.body.style.overflow === "hidden") return;
+      if (new URLSearchParams(window.location.search).get("view")) goBack();
+    }
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchend", onEnd, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchend", onEnd);
+    };
+  }, [goBack]);
 
   // Realtime sync for shared ideas, and for this account's own rows (e.g. a paired
   // wearable device posting a set straight to the DB via the API while this tab is
@@ -456,12 +508,6 @@ export default function Bucket({ onLogout, userId }) {
     view === "detail" && activeIdea && activeIdea.id === gamesIdea?.id ? "games" :
     view === "list" || view === "detail" ? "dump" : null;
 
-  // Tags across the dump ground, most used first, for the menu's expandable row
-  const dumpTags = useMemo(() => {
-    const counts = new Map();
-    dumps.forEach(i => (i.tags || []).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
-    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag, count]) => ({ tag, count }));
-  }, [dumps]);
 
   const handleNavigate = useCallback((section, opts = {}) => {
     if (section === "dump") { setView("list"); setActiveId(null); setFilterTag(opts.tag || null); setSearchQuery(""); }
@@ -475,24 +521,35 @@ export default function Bucket({ onLogout, userId }) {
 
   if (loading) return <LoadingScreen />;
 
-  const openMenu = () => setMenuOpen(true);
-  const menu = (
-    <HamburgerMenu
-      open={menuOpen}
-      onClose={() => setMenuOpen(false)}
-      current={currentSection}
-      onNavigate={handleNavigate}
-      onOpenSettings={() => { setView("settings"); setActiveId(null); }}
-      gamesIdea={gamesIdea}
-      dumpCount={dumps.length}
-      dumpTags={dumpTags}
-    />
-  );
+  // Small orange dots on the bar: a period check-in still to do today, a game in progress
+  const todayKey = dateKey();
+  const cycle = workoutIdea?.template_data?.__cycle;
+  const badges = {
+    period: !!getPeriodOn(cycle, todayKey, todayKey) && !getDayLog(cycle, todayKey)?.flow,
+    games: (gamesIdea?.template_data?.sessions || []).some(s => !s.finishedAt),
+  };
+
+  function handleQuickAction(key) {
+    if (key === "settings") { setView("settings"); setActiveId(null); return; }
+    if (key === "update") { forceUpdate(); return; }
+    const section = { dump: "dump", search: "dump", exercise: "workout", weight: "workout", checkin: "period", "new-game": "games" }[key];
+    handleNavigate(section);
+    requestQuickAction(key);
+  }
 
   return (
     <>
-      {menu}
       {renderView()}
+      {/* Room for the floating bar */}
+      <div aria-hidden style={{ height: "calc(88px + env(safe-area-inset-bottom))" }} />
+      <BottomNav
+        current={currentSection}
+        badges={badges}
+        onNavigate={handleNavigate}
+        actionsOpen={menuOpen}
+        setActionsOpen={setMenuOpen}
+        onAction={handleQuickAction}
+      />
     </>
   );
 
@@ -502,7 +559,6 @@ export default function Bucket({ onLogout, userId }) {
       <PeriodView
         workoutIdea={workoutIdea}
         onUpdate={(fn) => workoutIdea && handleUpdateIdea(workoutIdea.id, fn)}
-        onOpenMenu={openMenu}
       />
     );
   }
@@ -529,7 +585,6 @@ export default function Bucket({ onLogout, userId }) {
         userId={userId}
         error={error}
         onRetry={loadIdeas}
-        onOpenMenu={openMenu}
       />
     );
   }
@@ -539,7 +594,7 @@ export default function Bucket({ onLogout, userId }) {
       <SettingsView
         fontSize={fontSize}
         setFontSize={setFontSize}
-        onBack={() => setView("list")}
+        onBack={goBack}
         onLogout={handleLogoutWithAuth}
       />
     );
@@ -550,16 +605,27 @@ export default function Bucket({ onLogout, userId }) {
       <DetailView
         idea={activeIdea}
         allTags={allTags}
-        onBack={() => { setView("list"); setActiveId(null); }}
+        onBack={goBack}
         onUpdate={(fn) => handleUpdateIdea(activeId, fn)}
         onDelete={() => handleDeleteIdea(activeId)}
         userId={userId}
-        onOpenNav={openMenu}
         onNavigate={handleNavigate}
       />
     );
   }
 
   return null;
+  }
+}
+
+// Re-fetch the service worker and reload, so a new deploy shows up on an installed app
+function forceUpdate() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistration().then(reg => {
+      if (reg) reg.update().finally(() => window.location.reload());
+      else window.location.reload();
+    });
+  } else {
+    window.location.reload();
   }
 }

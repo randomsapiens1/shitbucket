@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useQuickAction } from "@/lib/quickActions";
 import SortDropdown from "@/components/ui/SortDropdown";
 import QuickDump from "@/components/list/QuickDump";
 import TagFilter from "@/components/list/TagFilter";
@@ -45,6 +46,9 @@ export default function ListView({
   onOpenMenu,
 }) {
   const [showManifesto, setShowManifesto] = useState(false);
+  const searchRef = useRef(null);
+  // "Search" quick action from the bottom bar
+  useQuickAction("search", () => searchRef.current?.focus());
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -62,7 +66,7 @@ export default function ListView({
   return (
     <div 
       className="min-h-screen bg-white text-[#111] max-w-xl mx-auto"
-      style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}
+      style={{ paddingBottom: 16 }}
     >
 
       {/* Header */}
@@ -99,6 +103,7 @@ export default function ListView({
             <circle cx="11" cy="11" r="7.5" /><path d="M20.5 20.5l-4.2-4.2" />
           </svg>
           <input
+            ref={searchRef}
             className="w-full h-12 bg-[#F5F5F5] rounded-full pl-11 pr-11 text-[15px] text-black outline-none placeholder:text-black/35"
             placeholder="Search your pile"
             value={searchQuery}

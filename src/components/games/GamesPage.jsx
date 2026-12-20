@@ -7,6 +7,7 @@ import GameSheet from "@/components/games/GameSheet";
 import SetupSheet from "@/components/games/SetupSheet";
 import SessionScreen from "@/components/games/SessionScreen";
 import { CARD, LABEL, PRIMARY, ACCENT, BackHeader, shortDate } from "@/components/games/ui";
+import { useQuickAction } from "@/lib/quickActions";
 
 function timeAgoShort(ts) {
   const days = Math.floor((Date.now() - ts) / 86400000);
@@ -43,6 +44,9 @@ export default function GamesPage({ idea, onUpdate, onOpenNav }) {
   const [sessionId, setSessionId] = useState(null); // live session on screen
   const [openResult, setOpenResult] = useState(null);
   const [confirmDeleteResult, setConfirmDeleteResult] = useState(null);
+
+  // "New game" quick action from the bottom bar
+  useQuickAction("new-game", () => { setGameId(null); setGameSheet("new"); });
 
   const gameById = (id) => book.games.find(g => g.id === id);
   const nameOf = (id) => book.players.find(p => p.id === id)?.name || "?";

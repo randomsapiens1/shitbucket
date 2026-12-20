@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { useQuickAction } from "@/lib/quickActions";
 
 export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
   const [charCount, setCharCount] = useState(0);
@@ -30,6 +31,12 @@ export default function QuickDump({ onDump, allTags = [], allTopics = [] }) {
     // Auto-focus the textarea on mount for speed
     if (ref.current) ref.current.focus();
   }, []);
+
+  // "Dump" quick action from the bottom bar
+  useQuickAction("dump", () => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    ref.current?.focus();
+  });
 
   function handleDump() {
     const val = ref.current?.value?.trim();

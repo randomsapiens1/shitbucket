@@ -99,3 +99,13 @@ input, textarea, button {
 .no-spin { -moz-appearance: textfield; appearance: textfield; }
 .no-spin::-webkit-outer-spin-button,
 .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* iPhone/iPad Safari zooms the page when a field under 16px gets focus.
+   iOS only (-webkit-touch-callout), so desktop sizes stay as designed. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}

@@ -14,6 +14,7 @@ import { PHASE_STYLES, addDays, diffDays, cycleSettings, phaseForCycleDay, getCy
 import PageHeader from "@/components/ui/PageHeader";
 import RemindersRow from "@/components/period/RemindersRow";
 import CheckInSheet from "@/components/period/CheckInSheet";
+import { useQuickAction } from "@/lib/quickActions";
 
 const INK = "#111111";
 const ROSE = PHASE_STYLES.period.color;
@@ -271,6 +272,9 @@ export default function PeriodView({ workoutIdea, onUpdate, onOpenMenu }) {
   const checkInParts = describeDayLog(dayLog);
   const [checkIn, setCheckIn] = useState(null); // { start: bool } while the check-in page is open
 
+  // "Check-in" quick action from the bottom bar: today's check-in
+  useQuickAction("checkin", () => { setSelected(today); setCheckIn({ start: false }); });
+
   function openCheckIn(start) {
     setCheckIn({ start });
   }
@@ -428,12 +432,12 @@ export default function PeriodView({ workoutIdea, onUpdate, onOpenMenu }) {
                     <label className="flex-1 min-w-0">
                       <span className="block text-[12px] text-black/45 mb-1">Start</span>
                       <input type="date" value={manualStart} max={today} onChange={e => setManualStart(e.target.value)}
-                        className="w-full h-11 px-3 rounded-2xl bg-white text-[14px] outline-none" />
+                        className="w-full min-w-0 h-11 px-3 rounded-2xl bg-white text-[14px] outline-none appearance-none" />
                     </label>
                     <label className="flex-1 min-w-0">
                       <span className="block text-[12px] text-black/45 mb-1">End (optional)</span>
                       <input type="date" value={manualEnd} min={manualStart || undefined} max={today} onChange={e => setManualEnd(e.target.value)}
-                        className="w-full h-11 px-3 rounded-2xl bg-white text-[14px] outline-none" />
+                        className="w-full min-w-0 h-11 px-3 rounded-2xl bg-white text-[14px] outline-none appearance-none" />
                     </label>
                   </div>
                   <button

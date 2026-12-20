@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { dateKey, getWeekDates, summarizeLog, isDateKey, WEEKDAY_LABELS, MOVEMENT_PATTERNS } from "@/lib/workoutLog";
 import { getCycleInfo, PHASE_STYLES } from "@/lib/cycle";
 import PageHeader from "@/components/ui/PageHeader";
+import { useQuickAction } from "@/lib/quickActions";
 
 const INK = "#111111";
 const CARD = "bg-[#F5F5F5] rounded-[22px]";
@@ -15,10 +16,6 @@ function shiftKey(key, days) {
   return dateKey(d);
 }
 
-function compact(n) {
-  if (n >= 10000) return `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k`;
-  return Math.round(n).toLocaleString();
-}
 
 function dayVolume(log, key) {
   return summarizeLog(log, [key]).volume;
@@ -102,6 +99,13 @@ function BodyweightCard({ log, weights, weekKeys, selected, todayKey, onSave, on
     setEditing(true);
   }
 
+  // "Weight" quick action from the bottom bar
+  const cardRef = useRef(null);
+  useQuickAction("weight", () => {
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    startEdit();
+  });
+
   function save() {
     const v = parseFloat(String(draft).replace(",", "."));
     onSave(Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : null);
@@ -112,7 +116,7 @@ function BodyweightCard({ log, weights, weekKeys, selected, todayKey, onSave, on
   const phase = getCycleInfo(log.__cycle || null, selected, todayKey);
 
   return (
-    <div className={`${CARD} p-4 mb-3`}>
+    <div ref={cardRef} className={`${CARD} p-4 mb-3`}>
       <div className="flex gap-4">
         <div className="flex-1 min-w-0 flex flex-col">
           <p className={LABEL}>Bodyweight</p>
@@ -232,75 +236,7 @@ function MovementBars({ log, weekKeys }) {
   );
 }
 
-// ── Volume ring (this week vs last week) ──────────────────────────────────
-function VolumeCard({ thisWeek, lastWeek }) {
-  const ratio = lastWeek > 0 ? thisWeek / lastWeek : 0;
-  const pct = Math.round(ratio * 100);
-  // 270° gauge
-  const r = 42;
-  const circumference = 2 * Math.PI * r;
-  const arc = circumference * 0.75;
-  const filled = arc * Math.min(ratio, 1);
 
-  return (
-    <div className={`${CARD} p-4 flex flex-col`}>
-      <p className={LABEL}>Volume</p>
-      <div className="relative mx-auto my-3 w-[118px] h-[118px]">
-        <svg viewBox="0 0 100 100" className="w-full h-full" style={{ transform: "rotate(135deg)" }}>
-          <circle cx="50" cy="50" r={r} fill="none" stroke="#E4E4E4" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${arc} ${circumference}`} />
-          {filled > 0 && (
-            <circle cx="50" cy="50" r={r} fill="none" stroke={ratio >= 1 ? ORANGE : INK} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${filled} ${circumference}`} />
-          )}
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[24px] font-bold tracking-[-0.04em] tabular-nums">{lastWeek > 0 ? `${pct}%` : compact(thisWeek)}</span>
-          <span className="text-[10px] text-black/45 -mt-0.5">{lastWeek > 0 ? "of last week" : "kg"}</span>
-        </div>
-      </div>
-      {lastWeek > 0 ? (
-        <>
-          <p className="text-center text-[15px] leading-tight mt-auto">
-            <span style={{ color: ORANGE }}>{compact(thisWeek)}</span>
-            <span className="text-black/70"> / {compact(lastWeek)}</span>
-          </p>
-          <p className="text-center text-[12px] text-black/50">kg this week</p>
-        </>
-      ) : (
-        <p className="text-center text-[12px] leading-snug text-black/50 mt-auto">nothing logged<br />last week</p>
-      )}
-    </div>
-  );
-}
-
-// ── Week stats vs last week (sessions, sets, exercises) ───────────────────
-function StatsCard({ thisWeek, lastWeek }) {
-  const rows = [
-    { label: "Sessions",  value: thisWeek.days,      target: lastWeek.days },
-    { label: "Sets",      value: thisWeek.sets,      target: lastWeek.sets },
-    { label: "Exercises", value: thisWeek.exercises, target: lastWeek.exercises },
-  ];
-  // No sessions last week means there is nothing to compare against
-  const noBaseline = lastWeek.days === 0;
-  return (
-    <div className={`${CARD} p-4 flex flex-col justify-between gap-4`}>
-      {rows.map(r => {
-        const ratio = r.target > 0 ? Math.min(r.value / r.target, 1) : 0;
-        return (
-          <div key={r.label}>
-            <div className="flex items-baseline justify-between mb-2">
-              <span className={LABEL}>{r.label}</span>
-              <span className="text-[11px] font-mono text-black/60 tabular-nums">{noBaseline ? r.value : `${r.value} / ${r.target}`}</span>
-            </div>
-            <div className="h-[5px] rounded-full bg-[#E4E4E4] overflow-hidden">
-              <div className="h-full rounded-full" style={{ width: `${ratio * 100}%`, background: r.value >= r.target && r.target > 0 ? ORANGE : INK }} />
-            </div>
-          </div>
-        );
-      })}
-      <p className="text-[10px] text-black/40 -mt-1">{noBaseline ? "nothing logged last week" : "vs last week"}</p>
-    </div>
-  );
-}
 
 // ── GitHub-style activity grid (Sat–Fri columns) ──────────────────────────
 const WEEKS_SHOWN = 20;
@@ -386,11 +322,9 @@ function ActivityGrid({ log, todayKey, selected, onSelect }) {
 }
 
 // ── Dashboard ─────────────────────────────────────────────────────────────
-export default function WorkoutDashboard({ log, selected, onSelect, todayKey, onSaveWeight, onOpenNav, onNavigate }) {
+// `children` (the selected day's log) renders between the bodyweight card and the stat cards
+export default function WorkoutDashboard({ log, selected, onSelect, todayKey, onSaveWeight, onOpenNav, onNavigate, children }) {
   const weekKeys = useMemo(() => getWeekDates(new Date(`${selected}T00:00:00`)).map(dateKey), [selected]);
-  const lastWeekKeys = useMemo(() => weekKeys.map(k => shiftKey(k, -7)), [weekKeys]);
-  const thisWeek = useMemo(() => summarizeLog(log, weekKeys), [log, weekKeys]);
-  const lastWeek = useMemo(() => summarizeLog(log, lastWeekKeys), [log, lastWeekKeys]);
   const weights = log.__bodyweight || {};
 
   return (
@@ -398,10 +332,7 @@ export default function WorkoutDashboard({ log, selected, onSelect, todayKey, on
       <PageHeader title="Workout" date={{ value: selected, max: todayKey, onChange: onSelect }} onOpenNav={onOpenNav} />
       <WeekCircles weekKeys={weekKeys} log={log} selected={selected} todayKey={todayKey} onSelect={onSelect} />
       <BodyweightCard log={log} weights={weights} weekKeys={weekKeys} selected={selected} todayKey={todayKey} onSave={onSaveWeight} onOpenPeriod={() => onNavigate?.("period")} />
-      <div className="grid grid-cols-2 gap-3">
-        <VolumeCard thisWeek={thisWeek.volume} lastWeek={lastWeek.volume} />
-        <StatsCard thisWeek={thisWeek} lastWeek={lastWeek} />
-      </div>
+      {children}
       <ActivityGrid log={log} todayKey={todayKey} selected={selected} onSelect={onSelect} />
     </div>
   );

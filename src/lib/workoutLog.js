@@ -48,7 +48,7 @@ export function formatMonthLabel(date) {
 
 // Aggregate logged entries across a set of date keys into totals + a per-exercise breakdown
 export function summarizeLog(log, dateKeys) {
-  let days = 0, exercises = 0, sets = 0, volume = 0;
+  let days = 0, exercises = 0, sets = 0, reps = 0, volume = 0;
   const exerciseSets = {};
 
   dateKeys.forEach(key => {
@@ -62,6 +62,7 @@ export function summarizeLog(log, dateKeys) {
 
       e.sets.forEach(s => {
         sets += 1;
+        reps += Number(s.reps) || 0;
         if (s.weight) volume += s.weight * s.reps;
       });
     });
@@ -71,7 +72,7 @@ export function summarizeLog(log, dateKeys) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
 
-  return { days, exercises, sets, volume, topExercises };
+  return { days, exercises, sets, reps, volume, topExercises };
 }
 
 // Epley formula - estimated 1-rep max from any weight/reps set

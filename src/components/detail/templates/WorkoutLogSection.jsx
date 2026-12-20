@@ -16,16 +16,33 @@ import {
   loadLocalBackups,
   saveLocalBackup,
 } from "@/lib/workoutLog";
-import { getCycleInfo, getDayLog, describeDayLog } from "@/lib/cycle";
+import { getCycleInfo, getDayLog, describeDayLog, addDays } from "@/lib/cycle";
 import LastTimeLookup from "@/components/detail/templates/LastTimeLookup";
 import WorkoutDashboard from "@/components/workout/WorkoutDashboard";
 import ExerciseSheet from "@/components/workout/ExerciseSheet";
+import RingCard from "@/components/workout/RingCard";
+import { useQuickAction } from "@/lib/quickActions";
 
 // How long to wait after the last edit before pushing a Telegram backup,
 // so a burst of set-logging doesn't spam the chat with one message per set.
 const TELEGRAM_BACKUP_DEBOUNCE_MS = 60_000;
 
 const PR_PREVIEW = 6;
+
+function DayArrow({ dir, disabled, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={dir < 0 ? "Previous day" : "Next day"}
+      className="w-8 h-8 shrink-0 rounded-full bg-[#F0F0F0] flex items-center justify-center active:bg-[#E4E4E4] disabled:opacity-30"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d={dir < 0 ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6"} />
+      </svg>
+    </button>
+  );
+}
 
 function IconButton({ onClick, label, status, children }) {
   const color = status === "sent" ? "#2BA88A" : status === "error" ? "#E5484D" : "#111";
@@ -124,6 +141,8 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
   // Exercise sheet: closed (null), adding ("new"), or editing an entry (its id)
   const [sheet, setSheet] = useState(null);
   const [showAllPRs, setShowAllPRs] = useState(false);
+  // "Exercise" quick action from the bottom bar: log on today
+  useQuickAction("exercise", () => { setSelected(dateKey(new Date())); setSheet("new"); });
 
   const [summaryScope, setSummaryScope] = useState("day");
   const [aiSummary, setAiSummary] = useState(null);
@@ -149,6 +168,10 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
     return parts.join(", ");
   };
   const selectedEntries = log[selected] || [];
+  const selectedWeekday = new Date(`${selected}T00:00:00`).toLocaleDateString("en-GB", { weekday: "long" });
+  const selectedShort = new Date(`${selected}T00:00:00`).toLocaleDateString("en-GB", {
+    ...(selected === todayKey ? { weekday: "long" } : {}), day: "numeric", month: "short",
+  });
   const selectedLabel = new Date(`${selected}T00:00:00`).toLocaleDateString("en-GB", {
     weekday: "long", day: "numeric", month: "short",
   });
@@ -160,6 +183,21 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
     return getMonthDateKeys(selectedDateObj);
   }, [summaryScope, weekDates, selectedDateObj, selected]);
   const summary = useMemo(() => summarizeLog(log, summaryDateKeys), [log, summaryDateKeys]);
+  // The period to compare against: the last session before this day, last week or last month
+  const previousDateKeys = useMemo(() => {
+    if (summaryScope === "day") {
+      const earlier = Object.keys(log).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k < selected && (log[k] || []).length).sort();
+      return earlier.length ? [earlier[earlier.length - 1]] : [];
+    }
+    if (summaryScope === "week") return weekDates.map(d => { const x = new Date(d); x.setDate(x.getDate() - 7); return dateKey(x); });
+    return getMonthDateKeys(new Date(selectedDateObj.getFullYear(), selectedDateObj.getMonth() - 1, 1));
+  }, [summaryScope, log, selected, weekDates, selectedDateObj]);
+  const previousSummary = useMemo(() => summarizeLog(log, previousDateKeys), [log, previousDateKeys]);
+  const ringLabels = {
+    day: { thisLabel: selected === todayKey ? "today" : "this day", previousLabel: "last session" },
+    week: { thisLabel: "this week", previousLabel: "last week" },
+    month: { thisLabel: "this month", previousLabel: "last month" },
+  }[summaryScope];
   const summaryLabel =
     summaryScope === "day" ? selectedLabel :
     summaryScope === "week" ? formatWeekRange(weekDates) :
@@ -329,84 +367,89 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
       onSaveWeight={saveWeight}
       onOpenNav={onOpenNav}
       onNavigate={onNavigate}
-    />
-
-    {/* Selected day */}
-    <div className="mt-8">
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111]">
-          {selected === todayKey ? "Today" : selectedLabel}
-        </p>
-        <div className="flex items-center gap-2">
-          <IconButton onClick={manualTelegramBackup} label="Send backup to Telegram now" status={telegramStatus}>
-            <path d="M21.5 4.5L2.5 11.8l6.2 2.1 2.3 6.6 3.4-4.3 5 3.7 2.1-15.4z" /><path d="M8.7 13.9l9.4-6.6" />
-          </IconButton>
-          <IconButton onClick={exportBackup} label="Download full workout log backup">
-            <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
-          </IconButton>
+    >
+      {/* Selected day */}
+      <div className="mt-6 mb-8">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-1 min-w-0">
+            <DayArrow dir={-1} onClick={() => selectDay(addDays(selected, -1))} />
+            <p className="flex items-baseline gap-2 min-w-0 px-1">
+              <span className="text-[20px] font-bold tracking-[-0.02em] text-[#111] shrink-0">{selected === todayKey ? "Today" : selectedWeekday}</span>
+              <span className="text-[14px] text-black/45 truncate">{selectedShort}</span>
+            </p>
+            <DayArrow dir={1} disabled={selected >= todayKey} onClick={() => selectDay(addDays(selected, 1))} />
+          </div>
+          <div className="flex items-center gap-2">
+            <IconButton onClick={manualTelegramBackup} label="Send backup to Telegram now" status={telegramStatus}>
+              <path d="M21.5 4.5L2.5 11.8l6.2 2.1 2.3 6.6 3.4-4.3 5 3.7 2.1-15.4z" /><path d="M8.7 13.9l9.4-6.6" />
+            </IconButton>
+            <IconButton onClick={exportBackup} label="Download full workout log backup">
+              <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+            </IconButton>
+          </div>
         </div>
+
+        {selectedEntries.length === 0 && (
+          <p className="text-[15px] text-black/40 mb-4">
+            {selected === todayKey ? "Nothing logged yet today." : "Nothing logged this day."}
+          </p>
+        )}
+
+        {selectedEntries.length > 0 && (
+          <div className="flex flex-col gap-2 mb-4">
+            {selectedEntries.map(e => (
+              <button
+                key={e.id}
+                onClick={() => setSheet(e.id)}
+                className="w-full text-left bg-[#F5F5F5] rounded-[20px] px-4 py-3.5 active:bg-[#EEEEEE] transition-colors"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[16px] font-semibold capitalize truncate">{e.exercise}</p>
+                  {e.category && (
+                    <span className="shrink-0 text-[12px] font-medium capitalize text-black/45">{e.category}</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {e.sets.map((st, i) => {
+                    const isPR = st.weight && estimateOneRepMax(st.weight, st.reps) > (priorBests[e.exercise] || 0);
+                    return (
+                      <span
+                        key={i}
+                        className="text-[13px] font-semibold tabular-nums px-2.5 py-1 rounded-full"
+                        style={isPR ? { background: "#F26B3A", color: "#fff" } : { background: "#fff", color: "#111" }}
+                      >
+                        {isPR && "PR · "}
+                        {st.weight ? `${st.weight} × ${st.reps}` : `${st.reps} reps`}
+                      </span>
+                    );
+                  })}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <button
+          onClick={() => setSheet("new")}
+          className="w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold flex items-center justify-center gap-2 active:opacity-90"
+        >
+          <span className="text-[20px] leading-none -mt-0.5">+</span> Add exercise
+        </button>
+
+        <ExerciseSheet
+          open={sheet !== null}
+          entry={sheet && sheet !== "new" ? selectedEntries.find(e => e.id === sheet) || null : null}
+          log={log}
+          selected={selected}
+          knownExercises={knownExercises}
+          onSave={saveExercise}
+          onDelete={() => { removeEntry(sheet); setSheet(null); }}
+          onClose={() => setSheet(null)}
+        />
+
+        <LocalBackupsPanel ideaId={idea.id} refreshKey={log} onRestore={restoreLog} />
       </div>
-
-      {selectedEntries.length === 0 && (
-        <p className="text-[15px] text-black/40 mb-4">
-          {selected === todayKey ? "Nothing logged yet today." : "Nothing logged this day."}
-        </p>
-      )}
-
-      {selectedEntries.length > 0 && (
-        <div className="flex flex-col gap-2 mb-4">
-          {selectedEntries.map(e => (
-            <button
-              key={e.id}
-              onClick={() => setSheet(e.id)}
-              className="w-full text-left bg-[#F5F5F5] rounded-[20px] px-4 py-3.5 active:bg-[#EEEEEE] transition-colors"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[16px] font-semibold capitalize truncate">{e.exercise}</p>
-                {e.category && (
-                  <span className="shrink-0 text-[12px] font-medium capitalize text-black/45">{e.category}</span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {e.sets.map((st, i) => {
-                  const isPR = st.weight && estimateOneRepMax(st.weight, st.reps) > (priorBests[e.exercise] || 0);
-                  return (
-                    <span
-                      key={i}
-                      className="text-[13px] font-semibold tabular-nums px-2.5 py-1 rounded-full"
-                      style={isPR ? { background: "#F26B3A", color: "#fff" } : { background: "#fff", color: "#111" }}
-                    >
-                      {isPR && "PR · "}
-                      {st.weight ? `${st.weight} × ${st.reps}` : `${st.reps} reps`}
-                    </span>
-                  );
-                })}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <button
-        onClick={() => setSheet("new")}
-        className="w-full h-14 rounded-[20px] bg-[#111] text-white text-[16px] font-semibold flex items-center justify-center gap-2 active:opacity-90"
-      >
-        <span className="text-[20px] leading-none -mt-0.5">+</span> Add exercise
-      </button>
-
-      <ExerciseSheet
-        open={sheet !== null}
-        entry={sheet && sheet !== "new" ? selectedEntries.find(e => e.id === sheet) || null : null}
-        log={log}
-        selected={selected}
-        knownExercises={knownExercises}
-        onSave={saveExercise}
-        onDelete={() => { removeEntry(sheet); setSheet(null); }}
-        onClose={() => setSheet(null)}
-      />
-
-      <LocalBackupsPanel ideaId={idea.id} refreshKey={log} onRestore={restoreLog} />
-    </div>
+    </WorkoutDashboard>
 
     <LastTimeLookup log={log} />
 
@@ -450,7 +493,10 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
           ))}
         </div>
       </div>
-      <p className="text-[13px] text-black/45 -mt-1 mb-3">{summaryLabel}</p>
+      <p className="text-[13px] text-black/45 -mt-1 mb-3">
+        {summaryLabel}
+        {summaryScope !== "day" && summary.days > 0 && ` · ${summary.days} ${summary.days === 1 ? "session" : "sessions"}`}
+      </p>
 
       {summary.days === 0 ? (
         <div className="bg-[#F5F5F5] rounded-[22px] p-5">
@@ -462,18 +508,12 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
         <>
           <div className="grid grid-cols-2 gap-3 mb-3">
             {[
-              ["Days", summary.days],
-              ["Exercises", summary.exercises],
-              ["Sets", summary.sets],
-              ["Volume", summary.volume.toLocaleString(), "kg"],
-            ].map(([label, value, unit]) => (
-              <div key={label} className="bg-[#F5F5F5] rounded-[22px] p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45">{label}</p>
-                <p className="mt-1.5 flex items-baseline gap-1">
-                  <span className="text-[28px] font-bold tracking-[-0.04em] tabular-nums leading-none">{value}</span>
-                  {unit && <span className="text-[13px] text-black/50">{unit}</span>}
-                </p>
-              </div>
+              ["Volume", summary.volume, previousSummary.volume, "kg"],
+              ["Sets", summary.sets, previousSummary.sets, "sets"],
+              ["Reps", summary.reps, previousSummary.reps, "reps"],
+              ["Exercises", summary.exercises, previousSummary.exercises, "exercises"],
+            ].map(([label, value, previous, unit]) => (
+              <RingCard key={label} label={label} value={value} previous={previous} unit={unit} {...ringLabels} />
             ))}
           </div>
 
