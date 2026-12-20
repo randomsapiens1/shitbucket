@@ -71,6 +71,7 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto px-6 py-5 flex flex-wrap gap-x-6 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.15em] text-black/40">
           <span>Free. Works in your browser. Installable as an app.</span>
           <div className="flex-1" />
+          <a href="/about" className="hover:text-black">About</a>
           <a href="https://github.com/randomsapiens1" className="hover:text-black">GitHub</a>
           <a href="mailto:rajkumaryhere@gmail.com" className="hover:text-black">Contact</a>
         </div>
