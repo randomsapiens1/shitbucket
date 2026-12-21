@@ -14,6 +14,7 @@ const SPACES = [
   { key: "dump", icon: "home", label: "Dump ground" },
   { key: "workout", icon: "workout", label: "Workout" },
   { key: "period", icon: "period", label: "Period" },
+  { key: "todo", icon: "todo", label: "To-do" },
   { key: "games", icon: "games", label: "Games" },
 ];
 

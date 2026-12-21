@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 
-const PLATFORMS = ["vela", "watchos", "wearos", "garmin", "other"];
+const PLATFORMS = ["vela", "watchos", "wearos", "garmin", "android", "other"];
 
 // Authenticated by the user's own Supabase session token (there's no cookie-based
 // session to read here - src/lib/supabase.js persists to localStorage, not cookies -

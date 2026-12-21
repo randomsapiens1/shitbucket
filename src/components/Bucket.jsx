@@ -210,7 +210,7 @@ export default function Bucket({ onLogout, userId }) {
           }
 
           // Skip this tab's own echo of a write it just made
-          const incomingJson = JSON.stringify(payload.new.template_data || {});
+          const incomingJson = echoKey(payload.new);
           if (lastWrittenTemplateData.current[payload.new.id] === incomingJson) return;
 
           setIdeas(prev => prev.map(i => {
@@ -267,6 +267,7 @@ export default function Bucket({ onLogout, userId }) {
   const findTopic   = (topic) => ideas.find(i => (i.topic || "").toLowerCase() === topic);
   const workoutIdea = findTopic("workout");
   const gamesIdea   = findTopic("gamelog");
+  const todoIdea    = findTopic("todo");
   // The dump ground is everything except the permanent tabs (workout, games), which live in the nav.
   const dumps       = useMemo(() => ideas.filter(i => !isSingletonTopic(i.topic)), [ideas]);
   const allTags    = [...new Set(ideas.flatMap(i => i.tags || []))];
@@ -455,7 +456,7 @@ export default function Bucket({ onLogout, userId }) {
 
       // Recorded before the write goes out so this write's own realtime echo can be
       // recognized and skipped instead of round-tripped through the merge logic.
-      lastWrittenTemplateData.current[id] = JSON.stringify(updated.template_data || {});
+      lastWrittenTemplateData.current[id] = echoKey(updated);
 
       dbUpdateIdea(id, payload).catch(e => {
         console.error("Failed to update:", e);
@@ -524,6 +525,7 @@ export default function Bucket({ onLogout, userId }) {
     view === "period" ? "period" :
     view === "detail" && activeIdea && activeIdea.id === workoutIdea?.id ? "workout" :
     view === "detail" && activeIdea && activeIdea.id === gamesIdea?.id ? "games" :
+    view === "detail" && activeIdea && activeIdea.id === todoIdea?.id ? "todo" :
     view === "list" || view === "detail" ? "dump" : null;
 
 
@@ -531,11 +533,31 @@ export default function Bucket({ onLogout, userId }) {
     if (section === "dump") { setView("list"); setActiveId(null); setFilterTag(opts.tag || null); setSearchQuery(""); }
     else if (section === "period") { setView("period"); setActiveId(null); }
     else {
-      const target = section === "workout" ? workoutIdea : section === "games" ? gamesIdea : null;
+      const target = { workout: workoutIdea, games: gamesIdea, todo: todoIdea }[section];
       if (target) { setActiveId(target.id); setView("detail"); }
     }
     window.scrollTo(0, 0);
-  }, [workoutIdea, gamesIdea]);
+  }, [workoutIdea, gamesIdea, todoIdea]);
+
+  // Links from the Android widgets and shortcuts: /app?open=todo opens a tab,
+  // /app?action=checkin runs a quick action. Waits for the tab's idea to exist.
+  const deepLinkDone = useRef(false);
+  useEffect(() => {
+    if (deepLinkDone.current || loading) return;
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get("action");
+    const section = action ? QUICK_ACTION_SECTIONS[action] : params.get("open");
+    if (!section) return;
+    const target = { workout: workoutIdea, games: gamesIdea, todo: todoIdea }[section];
+    if (section !== "dump" && section !== "period" && !target) return;
+    deepLinkDone.current = true;
+    params.delete("open");
+    params.delete("action");
+    const rest = params.toString();
+    window.history.replaceState(null, "", rest ? `${pathname}?${rest}` : pathname);
+    handleNavigate(section);
+    if (action) requestQuickAction(action);
+  }, [loading, workoutIdea, gamesIdea, todoIdea, handleNavigate, pathname]);
 
   if (loading) return <LoadingScreen />;
 
@@ -550,7 +572,7 @@ export default function Bucket({ onLogout, userId }) {
   function handleQuickAction(key) {
     if (key === "settings") { setView("settings"); setActiveId(null); window.scrollTo(0, 0); return; }
     if (key === "update") { forceUpdate(); return; }
-    const section = { dump: "dump", search: "dump", exercise: "workout", weight: "workout", checkin: "period", "new-game": "games" }[key];
+    const section = QUICK_ACTION_SECTIONS[key];
     handleNavigate(section);
     requestQuickAction(key);
   }
@@ -664,6 +686,15 @@ export default function Bucket({ onLogout, userId }) {
   return null;
   }
 }
+
+// What a realtime echo of this tab's own write looks like. Tasks are included so a
+// task ticked elsewhere (e.g. the Android To-do widget) isn't mistaken for an echo.
+function echoKey(idea) {
+  return JSON.stringify([idea.template_data || {}, idea.tasks || []]);
+}
+
+// Which tab each quick action lives on
+const QUICK_ACTION_SECTIONS = { dump: "dump", search: "dump", exercise: "workout", weight: "workout", checkin: "period", "new-game": "games", task: "todo" };
 
 // Re-fetch the service worker and reload, so a new deploy shows up on an installed app
 function forceUpdate() {

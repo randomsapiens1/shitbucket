@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShitBucket</string>
+    <string name="host">www.shitbucket.fyi</string>
+    <string name="launch_url">https://www.shitbucket.fyi/app</string>
+    <string name="asset_statements">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://www.shitbucket.fyi\" } }]</string>
+
+    <string name="widget_workout">Workout</string>
+    <string name="widget_period">Period</string>
+    <string name="widget_todo">To-do</string>
+    <string name="widget_workout_desc">Today\'s exercises and your week</string>
+    <string name="widget_period_desc">Cycle day, phase and next period</string>
+    <string name="widget_todo_desc">Your open tasks, tick them off here</string>
+
+    <string name="connect_title">Connect widgets</string>
+    <string name="connect_message">Open Settings in ShitBucket and tap \"Connect widgets\", or paste the code from there.</string>
+    <string name="connect_open_settings">Open Settings</string>
+    <string name="connect_paste">Connect</string>
+    <string name="connect_hint">Paste code (sbd_…)</string>
+    <string name="connect_done">Widgets connected</string>
+    <string name="connect_bad">That code doesn\'t look right</string>
+    <string name="not_connected">Tap to connect</string>
+</resources>

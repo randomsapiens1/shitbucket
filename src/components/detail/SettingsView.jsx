@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import DevicesSection from "@/components/detail/DevicesSection";
+import WidgetsSection from "@/components/detail/WidgetsSection";
 
 export default function SettingsView({ onBack, fontSize, setFontSize, onLogout }) {
   const [user, setUser] = useState(null);
@@ -49,6 +50,8 @@ export default function SettingsView({ onBack, fontSize, setFontSize, onLogout }
             </div>
           </div>
         </section>
+
+        <WidgetsSection />
 
         <DevicesSection />
 

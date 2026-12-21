@@ -5,6 +5,7 @@ import { useEffect } from "react";
 const ICONS = {
   home: <path d="M3.5 10.2L12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.8H9.2v5.8H5A1.5 1.5 0 0 1 3.5 19z" />,
   workout: <><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" /></>,
+  todo: <><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" /><path d="M8 12.2l2.7 2.7L16.2 9.3" /></>,
   period: <path d="M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z" />,
   games: <><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.3 1.4a3.1 3.1 0 0 1-5.3 1.4L14.6 15H9.4l-1.2 1.2a3.1 3.1 0 0 1-5.3-1.4l-.3-1.4A4.5 4.5 0 0 1 7 8z" /><path d="M8 10.5v3M6.5 12h3" /><circle cx="15.5" cy="11" r=".6" fill="currentColor" /><circle cx="17" cy="13" r=".6" fill="currentColor" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
@@ -29,6 +30,7 @@ const TABS = [
   { key: "dump", icon: "home", label: "Home" },
   { key: "workout", icon: "workout", label: "Workout" },
   { key: "period", icon: "period", label: "Period" },
+  { key: "todo", icon: "todo", label: "To-do" },
   { key: "games", icon: "games", label: "Games" },
 ];
 
@@ -103,15 +105,15 @@ export default function BottomNav({ current, badges = {}, onNavigate, actionsOpe
           {/* Bar */}
           <div className="flex items-center gap-3 pointer-events-auto">
             <nav className={`${GLASS} flex-1 h-16 rounded-full p-1.5`} aria-label="Main">
-              <div className="relative h-full grid grid-cols-4">
+              <div className="relative h-full grid grid-cols-5">
               {/* Highlight that glides to the current tab */}
               <span
                 aria-hidden
                 className="absolute top-0 bottom-0 rounded-full bg-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-500"
                 style={{
                   ...CALM,
-                  width: "25%",
-                  left: `${Math.max(0, activeIndex) * 25}%`,
+                  width: `${100 / TABS.length}%`,
+                  left: `${(Math.max(0, activeIndex) * 100) / TABS.length}%`,
                   opacity: activeIndex < 0 ? 0 : 1,
                 }}
               />
