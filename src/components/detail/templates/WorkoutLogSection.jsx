@@ -360,7 +360,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
   }
 
   return (
-    <>
+    <div className="lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start">
     <WorkoutDashboard
       log={log}
       selected={selected}
@@ -456,10 +456,12 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
       </div>
     </WorkoutDashboard>
 
-    <LastTimeLookup log={log} />
+    {/* Right-hand column on laptop: summary first, then last time and records */}
+    <div className="lg:flex lg:flex-col lg:pt-[58px]">
+    <div className="lg:order-2 lg:mt-8"><LastTimeLookup log={log} /></div>
 
     {personalRecords.length > 0 && (
-      <div className="mt-8">
+      <div className="mt-8 lg:order-3">
         <div className="flex items-baseline justify-between mb-3">
           <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111]">Personal records</p>
           <p className="text-[12px] text-black/45">best set · est. 1RM</p>
@@ -482,7 +484,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
     )}
 
     {/* Summary */}
-    <div className="mt-8 mb-6">
+    <div className="mt-8 mb-6 lg:order-1 lg:mt-0">
       <div className="flex items-center justify-between gap-3 mb-3">
         <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111]">Summary</p>
         <div className="flex bg-[#F0F0F0] rounded-full p-1">
@@ -579,6 +581,7 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
         </>
       )}
     </div>
-    </>
+    </div>
+    </div>
   );
 }

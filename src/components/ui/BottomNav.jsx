@@ -17,7 +17,7 @@ const ICONS = {
   refresh: <><path d="M19.5 11A7.5 7.5 0 0 0 6 6.6L4.5 8" /><path d="M4.5 4v4h4" /><path d="M4.5 13A7.5 7.5 0 0 0 18 17.4l1.5-1.4" /><path d="M19.5 20v-4h-4" /></>,
 };
 
-function Icon({ name, size = 24 }) {
+export function Icon({ name, size = 24 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       {ICONS[name]}

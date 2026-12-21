@@ -165,3 +165,55 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .sb-press:active { transform: none; }
 }
+
+/* ── Full-screen forms ───────────────────────────────────────
+   Phones: a page that slides up over everything.
+   Tablet and up: a centred panel over a dimmed page. */
+.sb-sheet {
+  position: absolute;
+  inset: 0;
+  transform: translateY(100%);
+  transition: transform 0.5s var(--ease-calm);
+}
+.sb-sheet.is-open { transform: none; }
+.sb-sheet-backdrop { display: none; }
+
+@media (min-width: 768px) {
+  .sb-sheet-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-calm);
+  }
+  .sb-sheet-backdrop.is-open { opacity: 1; }
+  .sb-sheet {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: min(560px, calc(100vw - 48px));
+    height: min(820px, calc(100vh - 64px));
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.18);
+    opacity: 0;
+    transform: translate(-50%, -47%) scale(0.98);
+    transition: transform 0.45s var(--ease-calm), opacity 0.3s var(--ease-calm);
+  }
+  .sb-sheet.is-open { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+/* ── Formatted notes (laptop writing page) ─────────────────── */
+.sb-rich h1 { font-size: 1.75em; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; margin: 0.4em 0 0.2em; }
+.sb-rich h2 { font-size: 1.35em; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin: 0.4em 0 0.15em; }
+.sb-rich h3 { font-size: 1.1em; font-weight: 650; margin: 0.35em 0 0.1em; }
+.sb-rich ul { list-style: disc; padding-left: 1.4em; }
+.sb-rich ol { list-style: decimal; padding-left: 1.5em; }
+.sb-rich li { margin: 0.15em 0; }
+.sb-rich blockquote { border-left: 3px solid #F26B3A; padding-left: 0.8em; color: rgba(0, 0, 0, 0.65); margin: 0.3em 0; }
+.sb-rich b, .sb-rich strong { font-weight: 700; }
+.sb-rich i, .sb-rich em { font-style: italic; }
+.sb-rich u { text-decoration: underline; text-underline-offset: 3px; }
+.sb-rich s, .sb-rich strike { text-decoration: line-through; }
+.sb-rich span[style*="background-color"] { border-radius: 4px; padding: 0 2px; }

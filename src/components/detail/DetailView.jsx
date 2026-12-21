@@ -16,9 +16,13 @@ import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import Section from "@/components/ui/Section";
 import DrawingCanvas from "@/components/ui/DrawingCanvas";
 import { getTopicTemplate, isSingletonTopic } from "@/lib/topicTemplates";
+import RichEditor from "@/components/desktop/RichEditor";
+import { sanitizeHtml, htmlToText } from "@/lib/richText";
+import { useIsDesktop } from "@/lib/useIsDesktop";
 
 export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, userId, onOpenNav, onNavigate }) {
   const TopicTemplate = getTopicTemplate(idea.topic);
+  const isDesktop = useIsDesktop();
   const [newThought,        setNewThought]        = useState("");
   const [newTag,            setNewTag]            = useState("");
   const [newTask,           setNewTask]           = useState("");
@@ -233,7 +237,7 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
   if (TopicTemplate && isSingletonTopic(idea.topic)) {
     return (
       <div
-        className="min-h-screen bg-white text-black max-w-xl mx-auto px-4"
+        className="min-h-screen bg-white text-black max-w-xl mx-auto px-4 md:max-w-2xl md:px-6 lg:max-w-[1180px] lg:px-10"
         style={{ paddingTop: "calc(16px + env(safe-area-inset-top))", paddingBottom: "calc(64px + env(safe-area-inset-bottom))" }}
       >
         <TopicTemplate idea={idea} onUpdate={onUpdate} onOpenNav={onOpenNav} onNavigate={onNavigate} />
@@ -243,7 +247,7 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
 
   return (
     <div 
-      className="min-h-screen bg-[#FFFFFF] text-black max-w-xl mx-auto"
+      className="min-h-screen bg-[#FFFFFF] text-black max-w-xl mx-auto md:max-w-2xl"
       style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}
     >
       {activeDraw && (
@@ -377,6 +381,23 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
           </div>
         ) : (
           <>
+            {typeof idea.template_data?.rich === "string" ? (
+              // Formatted note written on the laptop page
+              <div className="mb-8">
+                <RichEditor
+                  key={idea.id}
+                  initialHtml={idea.template_data.rich}
+                  toolbar={isDesktop}
+                  compact
+                  placeholder="Keep writing…"
+                  onChange={(html) => onUpdate(i => {
+                    const clean = sanitizeHtml(html);
+                    i.template_data = { ...(i.template_data || {}), rich: clean };
+                    i.thought = htmlToText(clean);
+                  })}
+                />
+              </div>
+            ) : (
             <div className="mb-8">
               <AutoResizeTextarea
                 className="w-full bg-white border border-black/10 focus:border-black/30 rounded-2xl px-5 py-4 text-black text-[calc((15/12)*var(--base-font-size))] font-bold outline-none transition placeholder:text-black/20 shadow-hard-sm focus:shadow-hard"
@@ -386,6 +407,7 @@ export default function DetailView({ idea, allTags, onBack, onUpdate, onDelete, 
                 rows={2}
               />
             </div>
+            )}
 
             <TagsSection
               tags={idea.tags}

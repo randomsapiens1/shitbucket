@@ -10,9 +10,12 @@ import DetailView from "@/components/detail/DetailView";
 import SettingsView from "@/components/detail/SettingsView";
 import PeriodView from "@/components/period/PeriodView";
 import BottomNav from "@/components/ui/BottomNav";
+import DesktopShell from "@/components/desktop/DesktopShell";
+import { useIsDesktop } from "@/lib/useIsDesktop";
 import { requestQuickAction } from "@/lib/quickActions";
 import { dateKey } from "@/lib/workoutLog";
 import { getPeriodOn, getDayLog } from "@/lib/cycle";
+import { splitTitle, htmlToText } from "@/lib/richText";
 import { arrayMove } from "@dnd-kit/sortable";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 
@@ -53,6 +56,7 @@ export default function Bucket({ onLogout, userId }) {
   const [loading,     setLoading]     = useState(true);
   const [error,       setError]       = useState(null);
   const [filterTag,   setFilterTag]   = useState(null);
+  const isDesktop = useIsDesktop();
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy,      setSortBy]      = useState("newest");
   const [fontSize,    setFontSize]    = useState(12);
@@ -291,7 +295,8 @@ export default function Bucket({ onLogout, userId }) {
       });
   }, [dumps, filterTag, searchQuery, sortBy]);
 
-  const handleDump = useCallback(async (content, tags = [], expiresAt = null, topic = "General") => {
+  // richHtml: formatted note from the laptop writing page (first line becomes the title)
+  const handleDump = useCallback(async (content, tags = [], expiresAt = null, topic = "General", richHtml = null) => {
     // Singleton topics (e.g. "workout") are a single ongoing tab per person -
     // route into the existing one instead of fragmenting the log across duplicates.
     if (isSingletonTopic(topic)) {
@@ -352,6 +357,16 @@ export default function Bucket({ onLogout, userId }) {
       }
     }
 
+    // Keep the formatting of everything after the title line
+    let templateData = {};
+    if (richHtml) {
+      const { bodyHtml } = splitTitle(richHtml);
+      if (bodyHtml) {
+        templateData = { rich: bodyHtml };
+        initialThought = htmlToText(bodyHtml);
+      }
+    }
+
     const optimisticIdea = {
       id: tempId,
       title: finalTitle,
@@ -366,6 +381,7 @@ export default function Bucket({ onLogout, userId }) {
       links: [],
       fields: [],
       tasks: taskData,
+      template_data: templateData,
     };
 
     setIdeas(prev => [optimisticIdea, ...prev]);
@@ -377,7 +393,8 @@ export default function Bucket({ onLogout, userId }) {
         tags, 
         expires_at: expiresAt, 
         topic,
-        tasks: taskData 
+        tasks: taskData,
+        template_data: templateData 
       });
       setIdeas(prev => prev.map(i => i.id === tempId ? newIdea : i));
     } catch (e) {
@@ -538,6 +555,35 @@ export default function Bucket({ onLogout, userId }) {
     requestQuickAction(key);
   }
 
+  if (isDesktop) {
+    const composing = currentSection === "dump" && view === "list";
+    return (
+      <DesktopShell
+        section={currentSection}
+        view={view}
+        activeId={activeId}
+        dumps={dumps}
+        filtered={filtered}
+        allTags={allTags}
+        allTopics={allTopics}
+        filterTag={filterTag}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+        badges={badges}
+        onNavigate={handleNavigate}
+        onSelectIdea={handleSelectIdea}
+        onNewDump={() => { setView("list"); setActiveId(null); requestQuickAction("dump"); }}
+        onDump={handleDump}
+        onSettings={() => { setView("settings"); setActiveId(null); }}
+        onUpdate={forceUpdate}
+      >
+        {!composing && renderView()}
+      </DesktopShell>
+    );
+  }
+
   return (
     <>
       {renderView()}
@@ -630,3 +676,4 @@ function forceUpdate() {
     window.location.reload();
   }
 }
+

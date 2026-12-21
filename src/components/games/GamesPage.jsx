@@ -171,7 +171,7 @@ export default function GamesPage({ idea, onUpdate, onOpenNav }) {
     const results = book.sessions.filter(s => s.gameId === game.id && s.finishedAt).sort((a, b) => b.finishedAt - a.finishedAt);
     const best = bestScore(book, game);
     return (
-      <div className="pb-16">
+      <div className="pb-16 lg:max-w-[720px]">
         <BackHeader
           title={game.name}
           onBack={() => setGameId(null)}
@@ -280,6 +280,8 @@ export default function GamesPage({ idea, onUpdate, onOpenNav }) {
     <div className="pb-16">
       <PageHeader title="Games" onOpenNav={onOpenNav} />
 
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start">
+      <div>
       {liveCards(live)}
 
       {book.games.length === 0 ? (
@@ -330,7 +332,10 @@ export default function GamesPage({ idea, onUpdate, onOpenNav }) {
       )}
 
       <button onClick={() => setGameSheet("new")} className={PRIMARY}>+ New game</button>
+      </div>
 
+      {/* Right-hand column on laptop: everyone's wins */}
+      <div className="lg:[&>*:first-child]:mt-0">
       {allStats.length > 0 && (
         <div className={`${CARD} p-4 mt-6`}>
           <div className="flex items-baseline justify-between mb-1">
@@ -340,6 +345,8 @@ export default function GamesPage({ idea, onUpdate, onOpenNav }) {
           <Leaderboard stats={allStats} empty="" />
         </div>
       )}
+      </div>
+      </div>
       {overlays}
     </div>
   );

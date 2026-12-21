@@ -297,7 +297,7 @@ export default function PeriodView({ workoutIdea, onUpdate, onOpenMenu }) {
   return (
     <div className="min-h-screen w-full bg-white text-[#111]">
       <div
-        className="max-w-xl mx-auto px-4"
+        className="max-w-xl mx-auto px-4 md:max-w-2xl md:px-6 lg:max-w-[1180px] lg:px-10"
         style={{ paddingTop: "calc(16px + env(safe-area-inset-top))", paddingBottom: "calc(64px + env(safe-area-inset-bottom))" }}
       >
         <PageHeader title="Period" date={{ value: selected, onChange: setSelected }} onOpenNav={onOpenMenu} />
@@ -306,6 +306,8 @@ export default function PeriodView({ workoutIdea, onUpdate, onOpenMenu }) {
           <p className="text-black/40">Loading…</p>
         ) : (
           <>
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start">
+          <div>
             <WeekCircles selected={selected} today={today} cycle={cycle} onSelect={setSelected} />
 
             {info ? (
@@ -410,6 +412,10 @@ export default function PeriodView({ workoutIdea, onUpdate, onOpenMenu }) {
               </div>
             )}
 
+          </div>
+
+          {/* Right-hand column on laptop: history and settings */}
+          <div className="lg:[&>*:first-child]:mt-0">
             <HistoryGrid cycle={cycle} today={today} selected={selected} onSelect={setSelected} />
 
             <div className={`${CARD} px-4 py-1 mt-3`}>
@@ -490,6 +496,8 @@ export default function PeriodView({ workoutIdea, onUpdate, onOpenMenu }) {
             </div>
 
             <p className="text-[12px] text-black/35 mt-4">Estimates from your logged dates, not medical advice.</p>
+          </div>
+          </div>
 
             <CheckInSheet
               open={!!checkIn}

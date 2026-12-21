@@ -19,7 +19,7 @@ export default function SettingsView({ onBack, fontSize, setFontSize, onLogout }
   }, []);
 
   return (
-    <div className="min-h-screen bg-bucket-bg text-bucket-text pb-24 relative max-w-xl mx-auto px-4" style={{ paddingTop: "calc(32px + env(safe-area-inset-top))" }}>
+    <div className="min-h-screen bg-bucket-bg text-bucket-text pb-24 relative max-w-xl mx-auto px-4 md:max-w-2xl md:px-6" style={{ paddingTop: "calc(32px + env(safe-area-inset-top))" }}>
       {/* Header */}
       <div className="flex items-center gap-4 mb-10">
         <button

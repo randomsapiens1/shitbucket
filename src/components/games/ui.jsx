@@ -18,8 +18,10 @@ export function FullScreen({ open, title, subtitle, onClose, footer, children })
 
   return (
     <div className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
+      {/* Dims the page behind the panel on tablet and up; tap to close */}
+      <div onClick={onClose} className={`sb-sheet-backdrop ${open ? "is-open" : ""}`} />
       <div
-        className={`absolute inset-0 bg-white flex flex-col transition-transform duration-500 ease-[var(--ease-calm)] ${open ? "translate-y-0" : "translate-y-full"}`}
+        className={`sb-sheet bg-white flex flex-col ${open ? "is-open" : ""}`}
         style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="w-full max-w-xl mx-auto flex-1 flex flex-col min-h-0 text-[#111]">
