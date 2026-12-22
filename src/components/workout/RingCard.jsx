@@ -10,8 +10,9 @@ export function compact(n) {
 
 // 270° gauge comparing a value with the previous period. Fills to 100% of the
 // previous value (orange once you match or beat it). With nothing to compare
-// against, the ring stays empty and the centre shows the raw value.
-export default function RingCard({ label, value, previous, unit, thisLabel, previousLabel }) {
+// against, the ring stays empty and the centre shows the raw value, with
+// `emptyLabel` (or "nothing logged …") underneath.
+export default function RingCard({ label, value, previous, unit, thisLabel, previousLabel, emptyLabel }) {
   const ratio = previous > 0 ? value / previous : 0;
   const pct = Math.round(ratio * 100);
   const r = 42;
@@ -43,7 +44,7 @@ export default function RingCard({ label, value, previous, unit, thisLabel, prev
           <p className="text-center text-[12px] text-black/50">{unit} {thisLabel}</p>
         </>
       ) : (
-        <p className="text-center text-[12px] leading-snug text-black/50 mt-auto">nothing logged<br />{previousLabel}</p>
+        <p className="text-center text-[12px] leading-snug text-black/50 mt-auto">{emptyLabel || <>nothing logged<br />{previousLabel}</>}</p>
       )}
     </div>
   );

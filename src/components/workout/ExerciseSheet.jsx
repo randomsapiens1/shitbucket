@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { MOVEMENT_PATTERNS, getLastEntryForExercise, guessMovementPattern } from "@/lib/workoutLog";
 
 const INK = "#111111";
-const ORANGE = "#F26B3A";
 const WEIGHT_STEP = 2.5;
 
 function shortDate(key) {
@@ -78,7 +77,6 @@ export default function ExerciseSheet({ open, entry, log, selected, knownExercis
   }, [knownExercises, query]);
 
   const last = useMemo(() => getLastEntryForExercise(log, name, selected), [log, name, selected]);
-  const setsEmpty = sets.every(s => s.weight === "" && s.reps === "");
 
   // Movement for a name: what it was tagged last time, otherwise a guess from the name
   function autoCategory(n) {
@@ -92,19 +90,12 @@ export default function ExerciseSheet({ open, entry, log, selected, knownExercis
     autoCategory(n);
   }
 
-  function pickExercise(n) {
-    changeName(n);
-    const prev = getLastEntryForExercise(log, n, selected);
-    if (prev && setsEmpty) setSets(toDraftSets(prev.entry.sets));
-  }
-
   function updateSet(idx, field, value) {
     setSets(prev => prev.map((s, i) => (i === idx ? { ...s, [field]: value } : s)));
   }
 
   function addSet() {
-    // Copy the previous set: most sets repeat the same weight and reps
-    setSets(prev => [...prev, { ...(prev[prev.length - 1] || { weight: "", reps: "" }) }]);
+    setSets(prev => [...prev, { weight: "", reps: "" }]);
   }
 
   function removeSet(idx) {
@@ -156,7 +147,7 @@ export default function ExerciseSheet({ open, entry, log, selected, knownExercis
               {suggestions.map(n => (
                 <button
                   key={n}
-                  onClick={() => pickExercise(n)}
+                  onClick={() => changeName(n)}
                   className="shrink-0 h-9 px-3.5 rounded-full border border-black/10 text-[14px] font-medium capitalize active:bg-black/5"
                 >
                   {n}
@@ -167,18 +158,9 @@ export default function ExerciseSheet({ open, entry, log, selected, knownExercis
 
           {/* Last time */}
           {last && (
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-[#FFF3EE] px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-[12px] font-medium text-black/50">Last time · {shortDate(last.date)}</p>
-                <p className="text-[15px] font-semibold tabular-nums truncate">{formatSets(last.entry.sets)}</p>
-              </div>
-              <button
-                onClick={() => setSets(toDraftSets(last.entry.sets))}
-                className="shrink-0 h-9 px-3.5 rounded-full text-[13px] font-semibold text-white"
-                style={{ background: ORANGE }}
-              >
-                Repeat
-              </button>
+            <div className="mt-4 rounded-2xl bg-[#FFF3EE] px-4 py-3">
+              <p className="text-[12px] font-medium text-black/50">Last time · {shortDate(last.date)}</p>
+              <p className="text-[15px] font-semibold tabular-nums truncate">{formatSets(last.entry.sets)}</p>
             </div>
           )}
 

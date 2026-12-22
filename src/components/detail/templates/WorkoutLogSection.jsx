@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo, useEffect, useRef } from "react";
-import { genId, copyToClipboard, downloadFile, timeAgo } from "@/lib/utils";
+import { genId, downloadFile, timeAgo } from "@/lib/utils";
 import {
   dateKey,
   getWeekDates,
@@ -8,15 +8,16 @@ import {
   getMonthDateKeys,
   formatMonthLabel,
   summarizeLog,
-  formatLogForPrompt,
   estimateOneRepMax,
   getPersonalRecords,
   getKnownExercises,
+  getDayType,
+  getLastSimilarDay,
   isDateKey,
   loadLocalBackups,
   saveLocalBackup,
 } from "@/lib/workoutLog";
-import { getCycleInfo, getDayLog, describeDayLog, addDays } from "@/lib/cycle";
+import { addDays } from "@/lib/cycle";
 import LastTimeLookup from "@/components/detail/templates/LastTimeLookup";
 import WorkoutDashboard from "@/components/workout/WorkoutDashboard";
 import ExerciseSheet from "@/components/workout/ExerciseSheet";
@@ -111,28 +112,6 @@ function LocalBackupsPanel({ ideaId, onRestore, refreshKey }) {
   );
 }
 
-// Renders the AI summary's lightweight markdown (**bold**) as real bold text
-// and drops stray #/* characters instead of showing them literally.
-function FormattedSummary({ text }) {
-  const lines = text.split("\n");
-  return (
-    <>
-      {lines.map((line, i) => {
-        const clean = line.replace(/^#+\s*/, "");
-        const parts = clean.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
-        return (
-          <p key={i} className={clean.trim() ? "mb-1.5" : "mb-1.5 h-1"}>
-            {parts.map((part, j) => {
-              const bold = part.match(/^\*\*(.+)\*\*$/);
-              return bold ? <strong key={j}>{bold[1]}</strong> : part.replace(/[*#]/g, "");
-            })}
-          </p>
-        );
-      })}
-    </>
-  );
-}
-
 export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigate }) {
   const log = idea.template_data || {};
   const today = useMemo(() => new Date(), []);
@@ -147,10 +126,6 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
   useQuickAction("exercise", () => { setSelected(dateKey(new Date())); setSheet("new"); });
 
   const [summaryScope, setSummaryScope] = useState("day");
-  const [aiSummary, setAiSummary] = useState(null);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState("");
-  const [summaryCopied, setSummaryCopied] = useState(false);
 
   const [telegramStatus, setTelegramStatus] = useState("idle");
   const telegramTimerRef = useRef(null);
@@ -159,16 +134,6 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
   // The week shown everywhere is the Sat–Fri week containing the selected day
   const weekDates = useMemo(() => getWeekDates(new Date(`${selected}T00:00:00`)), [selected]);
   const knownExercises = useMemo(() => getKnownExercises(log), [log]);
-  // Cycle data is logged in the Period tab (stored on this idea as template_data.__cycle)
-  const cycle = idea.template_data?.__cycle || null;
-  const phaseTagFor = (key) => {
-    const info = getCycleInfo(cycle, key);
-    if (!info) return null;
-    const day = getDayLog(cycle, key);
-    const parts = [info.name.toLowerCase(), `day ${info.cycleDay}`];
-    parts.push(...describeDayLog(day).map(p => p.toLowerCase()));
-    return parts.join(", ");
-  };
   const selectedEntries = log[selected] || [];
   const selectedWeekday = new Date(`${selected}T00:00:00`).toLocaleDateString("en-GB", { weekday: "long" });
   const selectedShort = new Date(`${selected}T00:00:00`).toLocaleDateString("en-GB", {
@@ -185,18 +150,26 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
     return getMonthDateKeys(selectedDateObj);
   }, [summaryScope, weekDates, selectedDateObj, selected]);
   const summary = useMemo(() => summarizeLog(log, summaryDateKeys), [log, summaryDateKeys]);
-  // The period to compare against: the last session before this day, last week or last month
+  // The period to compare against: the last day that trained a similar mix, last week or last month
   const previousDateKeys = useMemo(() => {
     if (summaryScope === "day") {
-      const earlier = Object.keys(log).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k < selected && (log[k] || []).length).sort();
-      return earlier.length ? [earlier[earlier.length - 1]] : [];
+      const similar = getLastSimilarDay(log, selected);
+      return similar ? [similar] : [];
     }
     if (summaryScope === "week") return weekDates.map(d => { const x = new Date(d); x.setDate(x.getDate() - 7); return dateKey(x); });
     return getMonthDateKeys(new Date(selectedDateObj.getFullYear(), selectedDateObj.getMonth() - 1, 1));
   }, [summaryScope, log, selected, weekDates, selectedDateObj]);
   const previousSummary = useMemo(() => summarizeLog(log, previousDateKeys), [log, previousDateKeys]);
+  const dayType = getDayType(selectedEntries);
+  const similarDayShort = summaryScope === "day" && previousDateKeys[0]
+    ? new Date(`${previousDateKeys[0]}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+    : null;
   const ringLabels = {
-    day: { thisLabel: selected === todayKey ? "today" : "this day", previousLabel: "last session" },
+    day: {
+      thisLabel: selected === todayKey ? "today" : "this day",
+      previousLabel: `last ${dayType} day`,
+      emptyLabel: similarDayShort ? undefined : `no earlier ${dayType} day`,
+    },
     week: { thisLabel: "this week", previousLabel: "last week" },
     month: { thisLabel: "this month", previousLabel: "last month" },
   }[summaryScope];
@@ -225,36 +198,6 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
     const todaysExercises = new Set(selectedEntries.map(e => e.exercise));
     return getPersonalRecords(log).filter(pr => todaysExercises.has(pr.exercise));
   }, [log, selectedEntries]);
-
-  useEffect(() => {
-    setAiSummary(null);
-    setAiError("");
-    setSummaryCopied(false);
-  }, [summaryScope, summaryDateKeys]);
-
-  async function generateAiSummary() {
-    setAiLoading(true);
-    setAiError("");
-    try {
-      const res = await fetch("/api/workout-summary", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scope: summaryScope,
-          label: summaryLabel,
-          log: formatLogForPrompt(log, summaryDateKeys, phaseTagFor),
-          hasCycleData: !!cycle,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to generate summary");
-      setAiSummary(data.summary);
-    } catch (e) {
-      setAiError(e.message);
-    } finally {
-      setAiLoading(false);
-    }
-  }
 
   function saveExercise({ exercise, category, sets }) {
     const editingId = sheet !== "new" ? sheet : null;
@@ -350,13 +293,6 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
       data.__bodyweight = weights;
       i.template_data = data;
     });
-  }
-
-  function copySummary() {
-    if (!aiSummary) return;
-    copyToClipboard(aiSummary);
-    setSummaryCopied(true);
-    setTimeout(() => setSummaryCopied(false), 2000);
   }
 
   return (
@@ -513,6 +449,19 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
         </div>
       ) : (
         <>
+          {summaryScope === "day" && (
+            <div className="bg-[#F5F5F5] rounded-[22px] p-4 mb-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45">Total volume</p>
+              <p className="mt-1 text-[28px] font-bold tracking-[-0.03em] tabular-nums text-[#111]">
+                {Math.round(summary.volume).toLocaleString()} <span className="text-[15px] font-medium tracking-normal text-black/45">kg</span>
+              </p>
+              <p className="text-[13px] text-black/50 tabular-nums">
+                {similarDayShort
+                  ? `Last ${dayType} day · ${similarDayShort} · ${Math.round(previousSummary.volume).toLocaleString()} kg`
+                  : `No earlier ${dayType} day to compare with`}
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3 mb-3">
             {[
               ["Volume", summary.volume, previousSummary.volume, "kg"],
@@ -533,48 +482,6 @@ export default function WorkoutLogSection({ idea, onUpdate, onOpenNav, onNavigat
                     {name}<span className="text-black/40 tabular-nums">× {count}</span>
                   </span>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {!aiSummary && (
-            <button
-              onClick={generateAiSummary}
-              disabled={aiLoading}
-              className="w-full h-14 rounded-[20px] border border-black/15 bg-white text-[16px] font-semibold flex items-center justify-center gap-2 active:bg-black/[0.03] disabled:opacity-50"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F26B3A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
-              </svg>
-              {aiLoading ? "Thinking…" : "AI summary"}
-            </button>
-          )}
-
-          {aiError && <p className="text-[#E5484D] text-[14px] text-center mt-2">{aiError}</p>}
-
-          {aiSummary && (
-            <div className="bg-[#F5F5F5] rounded-[22px] p-4">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F26B3A]">AI summary</p>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={generateAiSummary}
-                    disabled={aiLoading}
-                    className="h-8 px-3 rounded-full text-[13px] font-medium text-black/55 disabled:opacity-50"
-                  >
-                    {aiLoading ? "Thinking…" : "Redo"}
-                  </button>
-                  <button
-                    onClick={copySummary}
-                    title="Copy summary"
-                    className="h-8 px-3 rounded-full bg-white text-[13px] font-semibold"
-                  >
-                    {summaryCopied ? "Copied" : "Copy"}
-                  </button>
-                </div>
-              </div>
-              <div className="text-[15px] leading-relaxed text-[#111]">
-                <FormattedSummary text={aiSummary} />
               </div>
             </div>
           )}

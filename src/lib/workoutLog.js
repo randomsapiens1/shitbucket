@@ -115,23 +115,6 @@ export function getKnownExercises(log) {
   return Array.from(seen.values());
 }
 
-// Flatten a log into "date [phase tag]: exercise sets" lines for an AI prompt.
-// `phaseTagFor(key)` returns e.g. "luteal, day 21, cramps" (or null), so the model can
-// correlate performance with cycle phase and period symptoms logged in the Period tab.
-export function formatLogForPrompt(log, dateKeys, phaseTagFor) {
-  return dateKeys
-    .filter(key => log[key] && log[key].length > 0)
-    .map(key => {
-      const tag = phaseTagFor ? phaseTagFor(key) : null;
-      const phaseTag = tag ? ` [${tag}]` : "";
-      const line = log[key]
-        .map(e => `${e.exercise} ${e.sets.map(s => (s.weight ? `${s.weight}kg×${s.reps}` : `${s.reps} reps`)).join(", ")}`)
-        .join("; ");
-      return `${key}${phaseTag}: ${line}`;
-    })
-    .join("\n");
-}
-
 // --- Cycle phase tracking ---
 // Stored at log.__cycle = { periods: [{ start: "YYYY-MM-DD", end: "YYYY-MM-DD" | null }, ...], cycleLength, periodLength }.
 // Estimated from logged period dates + averages, not a medical prediction —
@@ -331,4 +314,66 @@ export function guessMovementPattern(name) {
     if (re.test(n)) return pattern;
   }
   return null;
+}
+
+// --- Similar day lookup ---
+// A day's type is the share of its sets going to legs / push / pull / core, so a leg day
+// is compared with the last leg day rather than whatever was trained the day before.
+
+// Names are checked before the movement tag: "isolation" alone doesn't say which day it
+// belongs to, and a leg press may be tagged "push". First matching rule wins.
+const DAY_GROUP_RULES = [
+  ["core", /\b(hanging|abs?|crunch(es)?|sit ?ups?|planks?|toes to bar)\b/],
+  ["legs", /\b(legs?|calf|calves|quads?|hamstrings?|glutes?|adduct\w*|abduct\w*|hip|nordic)\b/],
+  ["pull", /\b(rear delts?|reverse fl(y|ies|yes)|face pulls?|shrugs?|pullovers?|lats?)\b/],
+  ["push", /\b(triceps?|chest|shoulders?|lateral raises?|front raises?|side raises?|fl(y|ies|yes)|pec ?deck|crossovers?|skull ?crushers?|push ?downs?)\b/],
+  ["pull", /\b(curls?|biceps?)\b/],
+];
+const PATTERN_DAY_GROUP = {
+  squat: "legs", hinge: "legs", lunge: "legs", push: "push", pull: "pull", rotate: "core", carry: "core",
+};
+const SIMILAR_DAY_THRESHOLD = 0.8;
+const DAY_TYPE_SHARE = 0.6;
+
+function dayGroup(entry) {
+  const name = (entry.exercise || "").toLowerCase();
+  const rule = DAY_GROUP_RULES.find(([, re]) => re.test(name));
+  if (rule) return rule[0];
+  return PATTERN_DAY_GROUP[entry.category] || PATTERN_DAY_GROUP[guessMovementPattern(name)] || "other";
+}
+
+function setsPerGroup(entries) {
+  const counts = {};
+  entries.forEach(e => {
+    const group = dayGroup(e);
+    counts[group] = (counts[group] || 0) + e.sets.length;
+  });
+  return counts;
+}
+
+// Cosine similarity: 1 = same split of sets, 0 = nothing in common
+function daySimilarity(a, b) {
+  const size = v => Math.sqrt(Object.values(v).reduce((sum, n) => sum + n * n, 0));
+  const dot = Object.keys(a).reduce((sum, g) => sum + a[g] * (b[g] || 0), 0);
+  return dot ? dot / (size(a) * size(b)) : 0;
+}
+
+// "leg", "push", "pull" or "core" when one group makes up most of the day, otherwise "similar"
+export function getDayType(entries) {
+  const counts = setsPerGroup(entries);
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  const [group, sets] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || [];
+  if (!total || group === "other" || sets / total < DAY_TYPE_SHARE) return "similar";
+  return group === "legs" ? "leg" : group;
+}
+
+// Date key of the most recent day before `key` that trained a similar mix, or null
+export function getLastSimilarDay(log, key) {
+  const entries = log[key] || [];
+  if (entries.length === 0) return null;
+  const target = setsPerGroup(entries);
+  return Object.keys(log)
+    .filter(k => isDateKey(k) && k < key && log[k]?.length > 0)
+    .sort((a, b) => b.localeCompare(a))
+    .find(k => daySimilarity(target, setsPerGroup(log[k])) >= SIMILAR_DAY_THRESHOLD) || null;
 }
