@@ -9,6 +9,7 @@ import ListView from "@/components/list/ListView";
 import DetailView from "@/components/detail/DetailView";
 import SettingsView from "@/components/detail/SettingsView";
 import PeriodView from "@/components/period/PeriodView";
+import MoneyPage from "@/components/money/MoneyPage";
 import BottomNav from "@/components/ui/BottomNav";
 import DesktopShell from "@/components/desktop/DesktopShell";
 import { useIsDesktop } from "@/lib/useIsDesktop";
@@ -522,6 +523,7 @@ export default function Bucket({ onLogout, userId }) {
   // Which nav section the current screen belongs to
   const currentSection =
     view === "period" ? "period" :
+    view === "money" ? "money" :
     view === "detail" && activeIdea && activeIdea.id === workoutIdea?.id ? "workout" :
     view === "detail" && activeIdea && activeIdea.id === gamesIdea?.id ? "games" :
     view === "list" || view === "detail" ? "dump" : null;
@@ -530,6 +532,7 @@ export default function Bucket({ onLogout, userId }) {
   const handleNavigate = useCallback((section, opts = {}) => {
     if (section === "dump") { setView("list"); setActiveId(null); setFilterTag(opts.tag || null); setSearchQuery(""); }
     else if (section === "period") { setView("period"); setActiveId(null); }
+    else if (section === "money") { setView("money"); setActiveId(null); }
     else {
       const target = section === "workout" ? workoutIdea : section === "games" ? gamesIdea : null;
       if (target) { setActiveId(target.id); setView("detail"); }
@@ -550,7 +553,7 @@ export default function Bucket({ onLogout, userId }) {
   function handleQuickAction(key) {
     if (key === "settings") { setView("settings"); setActiveId(null); window.scrollTo(0, 0); return; }
     if (key === "update") { forceUpdate(); return; }
-    const section = { dump: "dump", search: "dump", exercise: "workout", weight: "workout", checkin: "period", "new-game": "games" }[key];
+    const section = { dump: "dump", search: "dump", exercise: "workout", weight: "workout", checkin: "period", expense: "money", "new-game": "games" }[key];
     handleNavigate(section);
     requestQuickAction(key);
   }
@@ -609,6 +612,8 @@ export default function Bucket({ onLogout, userId }) {
       />
     );
   }
+
+  if (view === "money") return <MoneyPage userId={userId} />;
 
   if (view === "list") {
     return (

@@ -373,3 +373,5 @@ create table if not exists public.period_reminders_sent (
   primary key (user_id, target_date, kind)
 );
 alter table public.period_reminders_sent enable row level security;
+
+-- Shared money (the Money tab) lives in its own file: supabase/shared-money.sql

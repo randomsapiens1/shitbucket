@@ -7,6 +7,7 @@ const ICONS = {
   workout: <><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" /></>,
   period: <path d="M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z" />,
   games: <><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.3 1.4a3.1 3.1 0 0 1-5.3 1.4L14.6 15H9.4l-1.2 1.2a3.1 3.1 0 0 1-5.3-1.4l-.3-1.4A4.5 4.5 0 0 1 7 8z" /><path d="M8 10.5v3M6.5 12h3" /><circle cx="15.5" cy="11" r=".6" fill="currentColor" /><circle cx="17" cy="13" r=".6" fill="currentColor" /></>,
+  money: <><path d="M17.5 7.5V6a2 2 0 0 0-2-2H6a2.5 2.5 0 0 0 0 5" /><path d="M3.5 6.5V17A2.5 2.5 0 0 0 6 19.5h12.5a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2H6" /><circle cx="16.5" cy="14.2" r=".9" fill="currentColor" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   dump: <><path d="M12 20h8" /><path d="M16.4 4.1a2 2 0 0 1 2.9 2.9L8 18.3 4 19.5l1.2-4z" /></>,
   scale: <><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" /><path d="M8.2 9.3a5.2 5.2 0 0 1 7.6 0" /><path d="M12 9.2l1.3 2.3" /></>,
@@ -30,6 +31,7 @@ const TABS = [
   { key: "workout", icon: "workout", label: "Workout" },
   { key: "period", icon: "period", label: "Period" },
   { key: "games", icon: "games", label: "Games" },
+  { key: "money", icon: "money", label: "Money" },
 ];
 
 export const QUICK_ACTIONS = [
@@ -37,6 +39,7 @@ export const QUICK_ACTIONS = [
   { key: "exercise", icon: "workout", label: "Exercise" },
   { key: "weight", icon: "scale", label: "Weight" },
   { key: "checkin", icon: "checkin", label: "Check-in" },
+  { key: "expense", icon: "money", label: "Expense" },
   { key: "new-game", icon: "trophy", label: "New game" },
   { key: "search", icon: "search", label: "Search" },
   { key: "settings", icon: "settings", label: "Settings" },
@@ -79,7 +82,7 @@ export default function BottomNav({ current, badges = {}, onNavigate, actionsOpe
             style={CALM}
             aria-hidden={!actionsOpen}
           >
-            <div className={`${GLASS} rounded-[30px] p-3 grid grid-cols-4 gap-x-2 gap-y-3`}>
+            <div className={`${GLASS} rounded-[30px] p-4 grid grid-cols-3 gap-x-2 gap-y-3`}>
               {QUICK_ACTIONS.map((a, i) => (
                 <button
                   key={a.key}
@@ -103,15 +106,15 @@ export default function BottomNav({ current, badges = {}, onNavigate, actionsOpe
           {/* Bar */}
           <div className="flex items-center gap-3 pointer-events-auto">
             <nav className={`${GLASS} flex-1 h-16 rounded-full p-1.5`} aria-label="Main">
-              <div className="relative h-full grid grid-cols-4">
+              <div className="relative h-full grid grid-cols-5">
               {/* Highlight that glides to the current tab */}
               <span
                 aria-hidden
                 className="absolute top-0 bottom-0 rounded-full bg-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-500"
                 style={{
                   ...CALM,
-                  width: "25%",
-                  left: `${Math.max(0, activeIndex) * 25}%`,
+                  width: "20%",
+                  left: `${Math.max(0, activeIndex) * 20}%`,
                   opacity: activeIndex < 0 ? 0 : 1,
                 }}
               />

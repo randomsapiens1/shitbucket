@@ -15,6 +15,7 @@ const SPACES = [
   { key: "workout", icon: "workout", label: "Workout" },
   { key: "period", icon: "period", label: "Period" },
   { key: "games", icon: "games", label: "Games" },
+  { key: "money", icon: "money", label: "Money" },
 ];
 
 function startOfDay(d) {
