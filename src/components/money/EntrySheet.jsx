@@ -2,25 +2,25 @@
 import { useEffect, useState } from "react";
 import { FullScreen, Section, Pills, PRIMARY } from "@/components/games/ui";
 import { AmountInput, DateInput, DeleteButton, ErrorText, FIELD, useSave } from "@/components/money/ui";
-import { CATEGORIES, amountToText, categoryOf, parseAmount } from "@/lib/finance";
+import { amountToText, parseAmount, pickableCategories } from "@/lib/finance";
 import { deleteTransaction, saveTransaction } from "@/lib/financeDb";
 
-// Add or change an expense or income.
-// entry: a saved transaction, or { kind, occurred_on } plus anything to prefill for a new one
-export default function EntrySheet({ open, entry, space, people, userId, onSaved, onClose }) {
+// Put money in, or add an expense.
+// entry: a saved transaction, or { kind, occurred_on, category? } for a new one
+export default function EntrySheet({ open, entry, space, people, categories, funds, userId, onEditCategories, onSaved, onClose }) {
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState(null);
   const [note, setNote] = useState("");
-  const [paidBy, setPaidBy] = useState(userId);
+  const [person, setPerson] = useState(userId);
   const [date, setDate] = useState("");
   const { busy, error, setError, run } = useSave();
 
   useEffect(() => {
     if (!open) return;
-    setAmount(entry.amount_minor ? amountToText(entry.amount_minor) : "");
+    setAmount(entry.id ? amountToText(entry.amount_minor) : "");
     setCategory(entry.category || null);
     setNote(entry.note || "");
-    setPaidBy(entry.id ? entry.paid_by : entry.paid_by || userId);
+    setPerson(entry.id ? entry.paid_by : userId);
     setDate(entry.occurred_on);
     setError(null);
     // Only when a different entry opens, so the other person's changes don't wipe what's being typed
@@ -28,10 +28,9 @@ export default function EntrySheet({ open, entry, space, people, userId, onSaved
   }, [open, entry]);
 
   const isExpense = entry?.kind === "expense";
+  const fund = entry?.goal_id ? funds.find(f => f.id === entry.goal_id) : null;
   const minor = parseAmount(amount);
   const valid = minor && date && (!isExpense || category);
-  const known = CATEGORIES.some(c => c.key === category) || !category;
-  const categories = known ? CATEGORIES : [...CATEGORIES, categoryOf(category)];
 
   const save = () => run(async () => {
     await saveTransaction({
@@ -41,62 +40,63 @@ export default function EntrySheet({ open, entry, space, people, userId, onSaved
       amount_minor: minor,
       category: isExpense ? category : null,
       note: note.trim(),
-      paid_by: paidBy,
+      paid_by: person,
       occurred_on: date,
-      // Marking a recurring cost as paid
-      ...(!entry.id && entry.recurring_id ? { recurring_id: entry.recurring_id, recurring_month: entry.recurring_month } : {}),
     });
     onSaved(date);
   });
-
   const remove = () => run(async () => {
     await deleteTransaction(entry.id);
     onSaved(entry.occurred_on);
   });
 
-  const noun = isExpense ? "expense" : "income";
   return (
     <FullScreen
       open={open}
-      title={entry?.id ? `Edit ${noun}` : entry?.recurring_id ? `Pay ${entry.note}` : `Add ${noun}`}
+      title={isExpense ? (entry.id ? "Edit expense" : "Add expense") : entry?.id ? "Edit money put in" : "Put money in"}
+      subtitle={fund ? `Paid from ${fund.name}` : null}
       onClose={onClose}
       footer={
         <>
           <ErrorText>{error}</ErrorText>
-          <button onClick={save} disabled={!valid || busy} className={PRIMARY}>{busy ? "Saving…" : entry?.recurring_id && !entry.id ? "Mark as paid" : "Save"}</button>
+          <button onClick={save} disabled={!valid || busy} className={PRIMARY}>{busy ? "Saving…" : "Save"}</button>
         </>
       }
     >
       <Section title="Amount">
         <AmountInput value={amount} onChange={setAmount} />
       </Section>
-      {isExpense && (
-        <Section title="Category">
-          <Pills
-            options={categories.map(c => ({ key: c.key, label: c.label }))}
-            value={category}
-            onChange={setCategory}
-          />
+      {isExpense && !fund && (
+        <Section title="For">
+          <Pills options={pickableCategories(categories, category)} value={category} onChange={(v) => v && setCategory(v)} />
+          <button onClick={onEditCategories} className="h-10 mt-1 text-[14px] font-semibold text-black/60">Edit categories</button>
         </Section>
       )}
-      <Section title={isExpense ? "Paid by" : "Earned by"}>
-        <Pills options={people.map(p => ({ key: p.id, label: p.name }))} value={paidBy} onChange={(v) => v && setPaidBy(v)} />
-      </Section>
-      <Section title="Date">
-        <DateInput value={date} onChange={setDate} />
-      </Section>
+      {!isExpense && (
+        <Section title="From">
+          <Pills options={people.map(p => ({ key: p.id, label: p.name }))} value={person} onChange={(v) => v && setPerson(v)} />
+        </Section>
+      )}
       <Section title="Note" hint="Optional">
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={200}
-          placeholder={isExpense ? "Weekly shop, train tickets…" : "Salary, freelance…"}
+          placeholder={isExpense ? "Chicken, Harpic, cat litter…" : "Project payment…"}
           aria-label="Note"
           className={FIELD}
         />
       </Section>
+      <Section title="Date">
+        <DateInput value={date} onChange={setDate} />
+      </Section>
       {entry?.id && (
-        <DeleteButton label={`Delete ${noun}`} question={`Delete this ${noun} for both of you?`} onDelete={remove} busy={busy} />
+        <DeleteButton
+          label="Delete"
+          question={entry.recurring_id ? "Delete this payment for both of you? The bill goes back to unpaid." : "Delete this for both of you?"}
+          onDelete={remove}
+          busy={busy}
+        />
       )}
     </FullScreen>
   );

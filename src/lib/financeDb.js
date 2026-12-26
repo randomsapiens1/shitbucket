@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { CURRENCY, isYear, periodRange, previousPeriod } from "./finance";
+import { CURRENCY, TOTAL_BUDGET, mergeCategories, monthRange } from "./finance";
 
 // Shared money tables and functions: supabase/shared-money.sql.
 // Row level security limits every query to the caller's current space.
@@ -21,24 +21,30 @@ async function fetchAll(query) {
   }
 }
 
-// period: "YYYY-MM" or "YYYY". Transactions include the period before, for comparison.
-// Null when the user isn't in a space.
-export async function fetchFinance(period) {
-  const space = check(await supabase.from("finance_spaces").select("id, name").maybeSingle());
+// Null when the user isn't in a space
+export async function fetchFinance(month) {
+  const space = check(await supabase.from("finance_spaces").select("id, name, currency").maybeSingle());
   if (!space) return null;
 
-  const [members, transactions, budgets, goals, contributions, recurring, paid] = await Promise.all([
+  const [start, end] = monthRange(month);
+  const [members, transactions, budgets, funds, contributions, fundSpending, recurring, payments, categories, totals] = await Promise.all([
     supabase.from("finance_members").select("user_id, display_name, left_at").order("joined_at").then(check),
-    fetchAll(() => supabase.from("finance_transactions").select("*")
-      .gte("occurred_on", periodRange(previousPeriod(period))[0]).lt("occurred_on", periodRange(period)[1]).order("id")),
+    fetchAll(() => supabase.from("finance_transactions").select("*").gte("occurred_on", start).lt("occurred_on", end).order("id")),
     supabase.from("finance_budgets").select("category, limit_minor").then(check),
     supabase.from("finance_goals").select("*").order("created_at").then(check),
     fetchAll(() => supabase.from("finance_contributions").select("*").order("id")),
+    fetchAll(() => supabase.from("finance_transactions").select("*").not("goal_id", "is", null).order("id")),
     supabase.from("finance_recurring").select("*").then(check),
     // By the month they're for: December's rent may have been paid in January
-    isYear(period) ? [] : supabase.from("finance_transactions").select("recurring_id").eq("recurring_month", period).then(check),
+    supabase.from("finance_transactions").select("*").eq("recurring_month", month).then(check),
+    supabase.from("finance_categories").select("*").then(check),
+    supabase.rpc("finance_totals").then(check),
   ]);
-  return { period, space, members, transactions, budgets, goals, contributions, recurring, paidIds: paid.map(p => p.recurring_id) };
+  return {
+    month, space, members, transactions, budgets, funds, contributions, fundSpending, recurring, payments,
+    categories: mergeCategories(categories),
+    totals: totals[0],
+  };
 }
 
 // ── Space and invites ──
@@ -81,22 +87,17 @@ async function remove(table, id) {
 
 export const saveTransaction = (row) => save("finance_transactions", row);
 export const deleteTransaction = (id) => remove("finance_transactions", id);
-export const saveGoal = (row) => save("finance_goals", row);
-export const deleteGoal = (id) => remove("finance_goals", id);
+export const saveFund = (row) => save("finance_goals", row);
+export const deleteFund = (id) => remove("finance_goals", id);
 export const saveRecurring = (row) => save("finance_recurring", row);
 export const deleteRecurring = (id) => remove("finance_recurring", id);
 export const addContribution = (row) => save("finance_contributions", row);
 export const deleteContribution = (id) => remove("finance_contributions", id);
 
-// limits: { category: minor units, or null for no limit }, changed categories only
-export async function saveBudgets(spaceId, limits) {
-  const entries = Object.entries(limits);
-  const set = entries.filter(([, limit]) => limit);
-  const cleared = entries.filter(([, limit]) => !limit).map(([category]) => category);
-  if (set.length) {
-    check(await supabase.from("finance_budgets").upsert(set.map(([category, limit_minor]) => ({ space_id: spaceId, category, limit_minor }))));
-  }
-  if (cleared.length) {
-    check(await supabase.from("finance_budgets").delete().eq("space_id", spaceId).in("category", cleared));
-  }
+export async function saveCategory(spaceId, { key, label, removed }) {
+  check(await supabase.from("finance_categories").upsert({ space_id: spaceId, key, name: label, removed }));
+}
+
+export async function saveBudget(spaceId, amount) {
+  check(await supabase.from("finance_budgets").upsert({ space_id: spaceId, category: TOTAL_BUDGET, limit_minor: amount }));
 }

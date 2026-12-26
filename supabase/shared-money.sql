@@ -109,6 +109,29 @@ alter table public.finance_transactions add column if not exists recurring_month
 create unique index if not exists finance_transactions_recurring_once_idx
   on public.finance_transactions(space_id, recurring_id, recurring_month);
 
+-- A fund without a target just collects money. months_of_budget makes the target follow the
+-- monthly budget instead, e.g. 12 = a year of expenses.
+alter table public.finance_goals alter column target_minor drop not null;
+alter table public.finance_goals add column if not exists months_of_budget smallint
+  check (months_of_budget between 1 and 60);
+-- Set on expenses paid from a fund rather than the shared pot. Deleting the fund puts what
+-- was left back in the pot, and what it paid for stays recorded.
+alter table public.finance_transactions add column if not exists goal_id uuid
+  references public.finance_goals(id) on delete set null;
+create index if not exists finance_transactions_goal_idx
+  on public.finance_transactions(goal_id) where goal_id is not null;
+
+-- Changes to the app's built-in categories, plus the space's own ones. A removed category
+-- keeps its row, so old expenses still show its name.
+create table if not exists public.finance_categories (
+  space_id    uuid not null references public.finance_spaces(id) on delete cascade,
+  key         text not null check (char_length(key) between 1 and 40),
+  name        text not null check (char_length(trim(name)) between 1 and 40),
+  removed     boolean not null default false,
+  created_at  timestamptz not null default now(),
+  primary key (space_id, key)
+);
+
 -- Only a hash of the link's token is stored
 create table if not exists public.finance_invites (
   token_hash  text primary key,
@@ -143,6 +166,7 @@ alter table public.finance_budgets       enable row level security;
 alter table public.finance_goals         enable row level security;
 alter table public.finance_contributions enable row level security;
 alter table public.finance_recurring     enable row level security;
+alter table public.finance_categories    enable row level security;
 alter table public.finance_invites       enable row level security; -- no policies: functions only
 
 drop policy if exists "Members read their space"       on public.finance_spaces;
@@ -152,6 +176,7 @@ drop policy if exists "Members manage budgets"         on public.finance_budgets
 drop policy if exists "Members manage goals"           on public.finance_goals;
 drop policy if exists "Members manage contributions"   on public.finance_contributions;
 drop policy if exists "Members manage recurring costs" on public.finance_recurring;
+drop policy if exists "Members manage categories"      on public.finance_categories;
 
 create policy "Members read their space" on public.finance_spaces
   for select to authenticated using (public.is_finance_member(id));
@@ -159,7 +184,12 @@ create policy "Members read each other" on public.finance_members
   for select to authenticated using (public.is_finance_member(space_id));
 create policy "Members manage transactions" on public.finance_transactions
   for all to authenticated using (public.is_finance_member(space_id))
-  with check (public.is_finance_member(space_id) and public.is_finance_person(space_id, paid_by));
+  with check (
+    public.is_finance_member(space_id) and public.is_finance_person(space_id, paid_by)
+    and (goal_id is null or exists (
+      select 1 from public.finance_goals g where g.id = goal_id and g.space_id = finance_transactions.space_id
+    ))
+  );
 create policy "Members manage budgets" on public.finance_budgets
   for all to authenticated using (public.is_finance_member(space_id))
   with check (public.is_finance_member(space_id));
@@ -172,6 +202,9 @@ create policy "Members manage contributions" on public.finance_contributions
 create policy "Members manage recurring costs" on public.finance_recurring
   for all to authenticated using (public.is_finance_member(space_id))
   with check (public.is_finance_member(space_id) and public.is_finance_person(space_id, paid_by));
+create policy "Members manage categories" on public.finance_categories
+  for all to authenticated using (public.is_finance_member(space_id))
+  with check (public.is_finance_member(space_id));
 
 -- 3. Live updates
 
@@ -187,7 +220,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['finance_members', 'finance_transactions', 'finance_budgets', 'finance_goals', 'finance_contributions', 'finance_recurring'] loop
+  foreach t in array array['finance_members', 'finance_transactions', 'finance_budgets', 'finance_goals', 'finance_contributions', 'finance_recurring', 'finance_categories'] loop
     execute format('drop trigger if exists finance_touch on public.%I', t);
     execute format('create trigger finance_touch after insert or update or delete on public.%I
                     for each row execute function public.finance_touch_space()', t);
@@ -200,6 +233,16 @@ begin
     alter publication supabase_realtime add table public.finance_spaces;
   end if;
 end $$;
+
+-- Everything ever put in, and spent from the pot. Not security definer, so row level
+-- security limits it to the caller's own space.
+create or replace function public.finance_totals()
+returns table (put_in bigint, spent bigint)
+language sql stable set search_path = '' as $$
+  select coalesce(sum(amount_minor) filter (where kind = 'income'), 0)::bigint,
+         coalesce(sum(amount_minor) filter (where kind = 'expense' and goal_id is null), 0)::bigint
+  from public.finance_transactions;
+$$;
 
 -- 4. Creating, inviting, joining, leaving
 
@@ -310,20 +353,22 @@ $$;
 
 revoke all on public.finance_spaces, public.finance_members, public.finance_transactions,
   public.finance_budgets, public.finance_goals, public.finance_contributions,
-  public.finance_recurring, public.finance_invites from anon, authenticated;
+  public.finance_recurring, public.finance_categories, public.finance_invites from anon, authenticated;
 grant select on public.finance_spaces, public.finance_members to authenticated;
 grant select, insert, update, delete on public.finance_transactions, public.finance_budgets,
-  public.finance_goals, public.finance_contributions, public.finance_recurring to authenticated;
+  public.finance_goals, public.finance_contributions, public.finance_recurring,
+  public.finance_categories to authenticated;
 
 revoke execute on function
   public.is_finance_member(uuid), public.is_finance_person(uuid, uuid), public.finance_touch_space(),
   public.create_finance_space(text, text, text), public.create_finance_invite(),
   public.get_finance_invite(text), public.accept_finance_invite(text, text),
-  public.leave_finance_space()
+  public.leave_finance_space(), public.finance_totals()
 from public, anon, authenticated;
 grant execute on function
   public.is_finance_member(uuid), public.is_finance_person(uuid, uuid),
   public.create_finance_space(text, text, text), public.create_finance_invite(),
-  public.accept_finance_invite(text, text), public.leave_finance_space()
+  public.accept_finance_invite(text, text), public.leave_finance_space(),
+  public.finance_totals()
 to authenticated;
 grant execute on function public.get_finance_invite(text) to anon, authenticated;

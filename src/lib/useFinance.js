@@ -3,23 +3,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { fetchFinance } from "./financeDb";
 
-// The shared space for one month or year, kept in step with the other person's changes.
+// The shared space for one month, kept in step with the other person's changes.
 // status: loading | none (not in a space) | ready | error
-export function useFinance(period) {
+export function useFinance(month) {
   const [state, setState] = useState({ status: "loading", data: null, error: null });
   const latest = useRef(0);
 
   const reload = useCallback(async () => {
     const request = ++latest.current;
     try {
-      const data = await fetchFinance(period);
+      const data = await fetchFinance(month);
       if (request === latest.current) setState({ status: data ? "ready" : "none", data, error: null });
     } catch (e) {
       console.error("Failed to load shared money:", e);
       // Keep showing what we have if a refresh fails
       if (request === latest.current) setState(s => ({ ...s, status: s.data ? "ready" : "error", error: e.message }));
     }
-  }, [period]);
+  }, [month]);
 
   const reloadRef = useRef(reload);
   useEffect(() => {

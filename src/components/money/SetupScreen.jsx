@@ -48,7 +48,7 @@ export default function SetupScreen({ onCreated }) {
     <div className="max-w-xl">
       <h1 className="text-[30px] font-bold tracking-[-0.03em] mb-2">Money</h1>
       <p className="text-[16px] text-black/60 mb-8 leading-relaxed">
-        One place for two people to track what comes in, what goes out and what you&apos;re saving for.
+        One place for the money you two share. Put money in, pay for the home, and save the rest in funds.
       </p>
       <div className="mb-7">
         <Pills
