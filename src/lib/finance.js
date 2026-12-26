@@ -38,6 +38,11 @@ export function goalKindOf(key) {
   return GOAL_KINDS.find(k => k.key === key) || GOAL_KINDS[GOAL_KINDS.length - 1];
 }
 
+// The token in a pasted invite: the link, a message containing it, or the bare token
+export function inviteToken(text) {
+  return /(?:^|token=)([0-9a-f]{64})(?![0-9a-f])/.exec(text.trim())?.[1] || null;
+}
+
 export function categoryOf(key) {
   return CATEGORIES.find(c => c.key === key) || { key, label: key };
 }

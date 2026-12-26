@@ -33,7 +33,7 @@ export function InviteCard() {
             <input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Invite link" className="flex-1 min-w-0 h-11 rounded-full bg-white px-4 text-[14px] text-black/60 outline-none" />
             <button onClick={copy} className="h-11 px-5 rounded-full bg-[#111] text-white text-[14px] font-semibold sb-press">{copied ? "Copied" : "Copy"}</button>
           </div>
-          <p className="text-[13px] text-black/50 mt-2.5">Works once, for 7 days. Send it only to them.</p>
+          <p className="text-[13px] text-black/50 mt-2.5">Works once, for 7 days. Send it only to them. They can open it, or paste it in Money under Join with a link.</p>
         </>
       ) : (
         <button onClick={create} disabled={busy} className="h-11 px-5 rounded-full bg-[#111] text-white text-[14px] font-semibold sb-press disabled:opacity-40">

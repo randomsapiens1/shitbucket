@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, amountToText, changeFromPrevious, countdownLabel, dueDate, dueLabel, formatMoney, goalMonths, goalProgress, goalsSummary, lacLabel, mainGoal, monthSummary, newestFirst, parseAmount, percentOf, periodRange, previousPeriod, recurringForMonth, shiftMonth } from "./finance";
+import { addMonths, amountToText, changeFromPrevious, countdownLabel, dueDate, dueLabel, formatMoney, goalMonths, goalProgress, goalsSummary, inviteToken, lacLabel, mainGoal, monthSummary, newestFirst, parseAmount, percentOf, periodRange, previousPeriod, recurringForMonth, shiftMonth } from "./finance";
 
 describe("amounts", () => {
   it.each([
@@ -160,4 +160,11 @@ describe("recurring costs", () => {
     expect(dec).toMatchObject({ total: 1050, unpaid: 150 });
     expect(recurringForMonth(list, [], "2026-11", r => r.from).items.map(i => i.id)).toEqual(["rent", "gas"]);
   });
+});
+
+it("finds the token in whatever gets pasted", () => {
+  const token = "3bce685353134e15".repeat(4);
+  const link = `https://www.shitbucket.fyi/invite/money?token=${token}`;
+  for (const text of [link, ` ${link}\n`, `Join me: ${link} ok?`, token]) expect(inviteToken(text)).toBe(token);
+  for (const text of ["", "hello", link.slice(0, -1), `${token}0`, "https://www.shitbucket.fyi/invite?token=abc"]) expect(inviteToken(text)).toBeNull();
 });
